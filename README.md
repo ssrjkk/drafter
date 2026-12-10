@@ -15,9 +15,9 @@
 
 **[Russian / Русский](README.ru.md)**
 
-<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter task index, project list and notes (Russian interface)" width="900"/></a>
+<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter comparing two revisions of a delivery requirement (Russian interface)" width="900"/></a>
 
-Live demo: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — the screenshot shows the task index before an API key is added.
+Live demo: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — the screenshot shows the interactive requirement review available without an API key.
 
 </div>
 

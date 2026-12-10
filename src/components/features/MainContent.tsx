@@ -5,6 +5,7 @@
  */
 
 import { memo, useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { ReviewPacket } from '../panels/ReviewPacket';
 import { RequirementsReview } from '../panels/RequirementsReview';
 import { taskDisplayName } from '../selectors/taskLibraryCopy';
 import { TaskSelector } from '../selectors/TaskSelector';
@@ -91,6 +92,7 @@ export const MainContent = memo(function MainContent({
   const [activeTab, setActiveTab] = useState<TabType>('new');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editorRevision, setEditorRevision] = useState(0);
+  const [focusReviewRequest, setFocusReviewRequest] = useState(0);
   const pickerId = useId();
   const pickerButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -160,7 +162,13 @@ export const MainContent = memo(function MainContent({
         </LazySuspense>
       ) : (
         <>
-          {!selectedTask && <RequirementsReview projectId={projectId} />}
+          {!selectedTask && (
+            <>
+              <ReviewPacket onStart={() => setFocusReviewRequest(value => value + 1)}
+                onBrowse={() => searchInput.current?.focus()} />
+              <RequirementsReview projectId={projectId} focusRequest={focusReviewRequest} />
+            </>
+          )}
           {selectedTask && (
             <section aria-label={t('task.current')} className="workspace-document-head">
               <div className="min-w-0">

@@ -1,8 +1,9 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { getLocale } from '../../lib/i18n';
 import { copyToClipboard } from '../../lib/utils';
 import { compareRequirements, EMPTY_REVIEW, MAX_REVIEW_INPUT, parseReviewDraft, type ReviewDraft, type ReviewSource } from '../../lib/requirementsReview';
 import { reviewCopy } from './requirementsReviewCopy';
+import { ReviewInspector } from './ReviewPacket';
 
 const fields: ReviewSource[] = ['previous', 'next', 'notes'];
 const quietButton = 'inline-flex min-h-10 items-center rounded-md border border-gray-300 px-3 py-1 text-sm text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-50 dark:border-white/20 dark:text-gray-100 dark:hover:bg-white/10';
@@ -17,20 +18,31 @@ function initialDraft(storageKey: string) {
   }
 }
 
-export function RequirementsReview({ projectId }: { projectId?: number | null }) {
+export function RequirementsReview({ projectId, focusRequest = 0 }: { projectId?: number | null; focusRequest?: number }) {
   const storageKey = `drafter-review-v1:${projectId ?? 'standalone'}`;
-  return <ReviewPanel key={storageKey} storageKey={storageKey} />;
+  return <ReviewPanel key={storageKey} storageKey={storageKey} focusRequest={focusRequest} />;
 }
 
-function ReviewPanel({ storageKey }: { storageKey: string }) {
+function ReviewPanel({ storageKey, focusRequest }: { storageKey: string; focusRequest: number }) {
   const labels = reviewCopy[getLocale()];
   const helpId = useId();
+  const section = useRef<HTMLDetailsElement>(null);
+  const firstField = useRef<HTMLTextAreaElement>(null);
+  const handledFocusRequest = useRef(focusRequest);
   const [restored] = useState(() => initialDraft(storageKey));
   const [draft, setDraft] = useState(restored.draft);
   const [saveFailed, setSaveFailed] = useState(restored.failed);
   const savedRaw = useRef(restored.raw);
   const [demo, setDemo] = useState<ReviewDraft | null>(null);
   const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null);
+  useEffect(() => {
+    if (focusRequest === handledFocusRequest.current) return;
+    handledFocusRequest.current = focusRequest;
+    setDemo(null);
+    setCopyStatus(null);
+    if (section.current) section.current.open = true;
+    firstField.current?.focus();
+  }, [focusRequest]);
   const active = demo ?? draft;
   const result = useMemo(() => compareRequirements(active), [active]);
   const toggleDemo = () => {
@@ -80,7 +92,7 @@ function ReviewPanel({ storageKey }: { storageKey: string }) {
   ].join('\n\n');
 
   return (
-    <details className="min-w-0 border-b border-(--workspace-border)">
+    <details ref={section} className="min-w-0 border-b border-(--workspace-border)">
       <summary className="min-h-10 cursor-pointer px-1 py-2.5 text-sm font-semibold text-(--workspace-accent) hover:bg-(--workspace-hover)">
         {labels.title}
       </summary>
@@ -95,7 +107,7 @@ function ReviewPanel({ storageKey }: { storageKey: string }) {
           {fields.map(field => (
             <label key={field} className={`min-w-0 space-y-1 text-sm text-gray-800 dark:text-gray-200 ${field === 'notes' ? 'md:col-span-2' : ''}`}>
               <span>{labels.labels[field]}</span>
-              <textarea aria-describedby={helpId} className={fieldClass}
+              <textarea ref={field === 'previous' ? firstField : undefined} aria-describedby={helpId} className={fieldClass}
                 rows={field === 'notes' ? 3 : 5} maxLength={MAX_REVIEW_INPUT}
                 value={active[field]} onChange={event => update(field, event.target.value)} />
             </label>
@@ -125,16 +137,9 @@ function ReviewPanel({ storageKey }: { storageKey: string }) {
           <div className="space-y-2">
             <p className="text-sm text-gray-700 dark:text-gray-300">{labels.guide}</p>
             {!active.next.trim() && <p className="text-sm text-amber-900 dark:text-amber-200">{labels.removedOnly}</p>}
-            <ul className="divide-y divide-gray-200 rounded-md border border-gray-200 dark:divide-white/10 dark:border-white/10">
-              {result.rows.map(row => (
-                <li key={row.id} className="space-y-1 break-words px-3 py-2 text-sm text-gray-800 dark:text-gray-200">
-                  <p className="font-medium"><code className="break-all">{row.id}</code> · {labels.status[row.status]}</p>
-                  {row.previous !== undefined && row.previous !== row.next && <p><strong>{labels.labels.previous}:</strong> {row.previous}</p>}
-                  {row.next !== undefined && <p><strong>{labels.labels.next}:</strong> {row.next}</p>}
-                  {row.note !== undefined && <p><strong>{labels.labels.notes}:</strong> {row.note}</p>}
-                </li>
-              ))}
-            </ul>
+            <div className="review-packet review-packet--result">
+              <ReviewInspector rows={result.rows} />
+            </div>
             <button type="button" className={quietButton} onClick={() => void exportReview(reviewText())}>{labels.copy}</button>
           </div>
         )}
