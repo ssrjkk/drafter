@@ -5,7 +5,7 @@ test.describe('Russian dark workspace', () => {
 
   test('collapsed memory never draws over the next sidebar control', async ({ unlockedPage: page }) => {
     const memory = page.getByRole('button', { name: /Структурированная память/ });
-    const backup = page.getByRole('button', { name: /Cloud Sync/ });
+    const backup = page.getByRole('button', { name: /Снимок в браузере/ });
     const contentsId = await memory.getAttribute('aria-controls');
     expect(contentsId).not.toBeNull();
     const wrapper = page.locator('aside [aria-hidden]').filter({ has: page.locator('[id=' + JSON.stringify(contentsId) + ']') });

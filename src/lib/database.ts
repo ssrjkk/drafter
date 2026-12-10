@@ -6,6 +6,7 @@
 
 import type { Database } from 'sql.js';
 import type { Project, Task, ConversationMessage } from '../types';
+import type { BackupMemory, BackupTask } from './projectBackup';
 import type { MemoryEntry } from '../types/memory';
 import { mapRowToMemoryEntry } from '../domain/entities/Memory';
 import { queryAll, queryOne, safeRun, execTransaction, buildUpdateQuery } from './dbHelpers';
@@ -119,9 +120,11 @@ export class DatabaseService {
 
   async importProjectSnapshot(
     project: Pick<Project, 'name' | 'description' | 'memory'>,
-    entries: Array<Pick<MemoryEntry, 'category' | 'key' | 'value' | 'confidence'>>,
+    entries: BackupMemory[],
+    tasks: BackupTask[] = [],
   ): Promise<number> {
     let id = -1;
+    const newTaskIds = new Map<number, number>();
     const success = await this.execTransaction([
       () => {
         this.db.run("INSERT INTO projects (name, description, memory) VALUES (?, ?, ?)", [
@@ -130,9 +133,23 @@ export class DatabaseService {
         id = Number(this.db.exec("SELECT last_insert_rowid()")[0]?.values[0]?.[0] ?? -1);
         if (id <= 0) throw new Error('Failed to create imported project');
       },
+      () => {
+        const insert = this.db.prepare("INSERT INTO tasks (project_id, task_type, context, output, created_at) VALUES (?, ?, ?, ?, ?)");
+        try {
+          // Backups contain newest first; preserve order among equal timestamps.
+          for (const task of [...tasks].reverse()) {
+            insert.bind([id, task.task_type, task.context, task.output, task.created_at]);
+            insert.step();
+            insert.reset();
+            const taskId = Number(this.db.exec("SELECT last_insert_rowid()")[0]?.values[0]?.[0] ?? -1);
+            if (taskId < 1) throw new Error('Failed to restore project history');
+            newTaskIds.set(task.ref, taskId);
+          }
+        } finally { insert.free(); }
+      },
       ...entries.map(entry => () => this.db.run(
-        "INSERT INTO memory_entries (project_id, category, key, value, confidence) VALUES (?, ?, ?, ?, ?)",
-        [id, entry.category, entry.key, entry.value, entry.confidence],
+        "INSERT INTO memory_entries (project_id, category, key, value, confidence, source_task_id) VALUES (?, ?, ?, ?, ?, ?)",
+        [id, entry.category, entry.key, entry.value, entry.confidence, newTaskIds.get(entry.task_ref ?? -1) ?? null],
       )),
     ]);
     return success ? id : -1;
@@ -150,8 +167,8 @@ export class DatabaseService {
 
   getTasks(projectId: number, limit?: number): Task[] {
     const sql = limit 
-      ? "SELECT * FROM tasks WHERE project_id = ? ORDER BY created_at DESC LIMIT ?" 
-      : "SELECT * FROM tasks WHERE project_id = ? ORDER BY created_at DESC";
+      ? "SELECT * FROM tasks WHERE project_id = ? ORDER BY created_at DESC, id DESC LIMIT ?"
+      : "SELECT * FROM tasks WHERE project_id = ? ORDER BY created_at DESC, id DESC";
     return this.queryAll<Task>(sql, limit ? [projectId, limit] : [projectId]);
   }
 
@@ -192,7 +209,7 @@ export class DatabaseService {
 
   getConversationHistory(projectId: number, limit: number = 50): ConversationMessage[] {
     return this.queryAll<ConversationMessage>(
-      "SELECT * FROM conversation_history WHERE project_id = ? ORDER BY created_at DESC LIMIT ?",
+      "SELECT * FROM conversation_history WHERE project_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
       [projectId, limit]
     ).reverse();
   }

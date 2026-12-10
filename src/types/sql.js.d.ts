@@ -10,6 +10,7 @@ declare module 'sql.js' {
   export interface Statement {
     bind(params?: (string | number | null)[]): boolean;
     step(): boolean;
+    reset(): boolean;
     get(): (string | number | null)[];
     getColumnNames(): string[];
     free(): boolean;

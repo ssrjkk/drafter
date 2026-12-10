@@ -51,6 +51,11 @@ describe('exportUtils', () => {
       expect(text).not.toContain('Date:');
     });
 
+    it('uses a longer outer fence for a result containing code fences', async () => {
+      const blob = await exportUtils.toMarkdown({ output: '```ts\nconst ok = true;\n```' });
+      expect(await blob.text()).toContain('````\n```ts\nconst ok = true;\n```\n````');
+    });
+
     it('sanitizes HTML in context and project name', async () => {
       const opts: MarkdownOptions = {
         ...baseOptions,

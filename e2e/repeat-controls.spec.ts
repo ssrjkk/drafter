@@ -3,7 +3,7 @@ import { test, expect } from './setup';
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('a sidebar accordion really closes and opens again', async ({ unlockedPage: page }) => {
-    const accordion = page.getByRole('button', { name: /Cloud Sync|Local backup/ });
+    const accordion = page.getByRole('button', { name: /Browser snapshot/ });
     const save = page.getByRole('button', { name: 'Save local snapshot' });
     await expect(accordion).toHaveAttribute('aria-expanded', 'false');
     await expect(save).toBeHidden({ timeout: 2000 });

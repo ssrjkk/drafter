@@ -9,7 +9,7 @@ import { GlassCard, RippleButton } from '../ui';
 import { copyToClipboard } from '../../lib';
 import { ErrorService } from '../../lib/errorService';
 import { ErrorCode, LIMITS } from '../../lib/constants';
-import { t } from '../../lib/i18n';
+import { getLocale, t } from '../../lib/i18n';
 
 interface ExportPanelProps {
   output: string;
@@ -21,7 +21,16 @@ interface ExportPanelProps {
 
 type ExportFormat = 'markdown' | 'pdf' | 'json';
 
+const notices = {
+  en: { context: 'Include original input', failed: 'Could not export. Try another format.', pdf: 'PDF cannot display every character. Use Markdown or JSON instead.', copy: 'Could not copy. Try exporting instead.' },
+  ru: { context: 'Включить исходный текст', failed: 'Не удалось экспортировать. Попробуй другой формат.', pdf: 'PDF не отображает некоторые символы. Используй Markdown или JSON.', copy: 'Не удалось скопировать. Попробуй экспортировать.' },
+  uk: { context: 'Додати вихідний текст', failed: 'Не вдалося експортувати. Спробуй інший формат.', pdf: 'PDF не відображає деякі символи. Використай Markdown або JSON.', copy: 'Не вдалося скопіювати. Спробуй експортувати.' },
+};
+
 export const ExportPanel = memo(function ExportPanel({ output, context, taskType, projectName, onClose }: ExportPanelProps) {
+  const labels = notices[getLocale()];
+  const [error, setError] = useState('');
+  const [includeContext, setIncludeContext] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -34,9 +43,10 @@ export const ExportPanel = memo(function ExportPanel({ output, context, taskType
 
   const handleExport = async (format: ExportFormat) => {
     setExporting(true);
+    setError('');
     try {
       const { exportUtils } = await import('../../lib/export');
-      const options = { output, context, taskType, projectName };
+      const options = { output, context: includeContext ? context : undefined, taskType, projectName };
       
       const handlers: Record<ExportFormat, () => Promise<{ blob: Blob; filename: string }>> = {
         markdown: async () => ({
@@ -56,6 +66,7 @@ export const ExportPanel = memo(function ExportPanel({ output, context, taskType
       const { blob, filename } = await handlers[format]();
       await exportUtils.downloadFile(blob, filename);
     } catch (err) {
+      setError(err instanceof Error && err.message === 'PDF_UNSUPPORTED_CHARACTERS' ? labels.pdf : labels.failed);
       ErrorService.reportAsync(ErrorCode.EXPORT, err);
     } finally {
       setExporting(false);
@@ -63,14 +74,15 @@ export const ExportPanel = memo(function ExportPanel({ output, context, taskType
   };
 
   const handleCopy = async () => {
-    try {
-      await copyToClipboard(output);
-      setCopied(true);
-      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
-      copiedTimerRef.current = setTimeout(() => setCopied(false), LIMITS.toastDurationMs);
-    } catch {
-      // Clipboard write failed — non-critical
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    setCopied(false);
+    setError('');
+    if (!await copyToClipboard(output)) {
+      setError(labels.copy);
+      return;
     }
+    setCopied(true);
+    copiedTimerRef.current = setTimeout(() => setCopied(false), LIMITS.toastDurationMs);
   };
 
   const formats = [
@@ -94,6 +106,13 @@ export const ExportPanel = memo(function ExportPanel({ output, context, taskType
           )}
         </div>
 
+        {context && (
+          <label className="mb-3 flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={includeContext} onChange={event => setIncludeContext(event.target.checked)} />
+            {labels.context}
+          </label>
+        )}
+        {error && <p className="mb-3 text-xs text-red-700 dark:text-red-300" role="alert">{error}</p>}
         <div className="grid grid-cols-3 gap-3 mb-4">
           {formats.map(format => (
             <button

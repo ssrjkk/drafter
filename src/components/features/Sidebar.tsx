@@ -36,7 +36,7 @@ interface SidebarProps {
   onDeleteMemoryEntry: (id: number) => void;
   onUpdateMemoryEntry: (id: number, updates: Partial<MemoryEntry>) => void;
   onSync: () => Promise<boolean>;
-  onExportProject: (project: Project) => string;
+  onExportProject: (project: Project) => Promise<string>;
   onImportProject: (data: string) => Promise<boolean>;
 }
 

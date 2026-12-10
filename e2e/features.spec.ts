@@ -30,16 +30,12 @@ test.describe('Export functionality', () => {
     await unlockApp(page);
     await page.waitForTimeout(1000);
 
-    const teamAccordion = page.locator('button', { hasText: 'Team Features' }).first();
+    const teamAccordion = page.locator('button', { hasText: 'Project backup' }).first();
     await expect(teamAccordion).toBeVisible({ timeout: 5000 });
     await teamAccordion.click();
 
-    const exportTab = page.locator('[role="tab"]', { hasText: /export/i }).first();
-    await expect(exportTab).toBeVisible({ timeout: 5000 });
-    await exportTab.click();
-
-    const exportLabel = page.locator('text=Export Project').first();
-    await expect(exportLabel).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText('Select a project to make a backup.')).toBeVisible();
+    await expect(page.getByLabel('Open JSON file')).toBeVisible();
   });
 });
 
@@ -49,7 +45,7 @@ test.describe('Cloud sync', () => {
     await unlockApp(page);
     await page.waitForTimeout(1000);
 
-    const syncSection = page.locator('text=/sync|cloud/i').first();
+    const syncSection = page.getByRole('button', { name: /Browser snapshot/ });
     await expect(syncSection).toBeVisible({ timeout: 5000 });
   });
 });

@@ -15,6 +15,7 @@ import { arrayBufferToBase64, base64ToArrayBuffer } from '../lib/base64';
 import { ErrorService } from '../lib/errorService';
 import { ErrorCode, STORAGE_KEYS } from '../lib/constants';
 import type { Project } from '../types';
+import type { BackupMemory, BackupTask } from '../lib/projectBackup';
 import type { MemoryEntry } from '../types/memory';
 
 /**
@@ -238,6 +239,18 @@ export function useDatabase() {
       return { projects: all, memoryEntries: all.flatMap(project => service.getMemoryEntries(project.id)) };
     } finally { latest.close(); }
   }), [enqueue]);
+  const getProjectBackup = useCallback((projectId: number) => enqueue(async () => {
+    const runtime = runtimeRef.current;
+    if (!runtime) throw new Error('Database not ready');
+    const data = await runtime.storage.load(true);
+    if (!data) throw new Error('The stored database is unavailable');
+    const latest = new runtime.sql.Database(data);
+    try {
+      const service = new DatabaseService(latest, () => {});
+      const project = service.getProject(projectId);
+      return project ? { project, entries: service.getMemoryEntries(projectId), history: service.getTasks(projectId) } : null;
+    } finally { latest.close(); }
+  }), [enqueue]);
   const createMemoryEntry = useCallback((entry: Omit<MemoryEntry, 'id' | 'created_at' | 'updated_at'>) =>
     mutate(s => s.getProject(entry.project_id) ? s.createMemoryEntry(entry) : -1, id => id > 0, -1), [mutate]);
   const updateMemoryEntry = useCallback((id: number, updates: Partial<MemoryEntry>) =>
@@ -246,13 +259,14 @@ export function useDatabase() {
     mutate(s => s.deleteMemoryEntry(id), Boolean, false), [mutate]);
   const importProjectSnapshot = useCallback((
     project: Pick<Project, 'name' | 'description' | 'memory'>,
-    entries: Array<Pick<MemoryEntry, 'category' | 'key' | 'value' | 'confidence'>>,
-  ) => mutate(s => s.importProjectSnapshot(project, entries), id => id > 0, -1), [mutate]);
+    entries: BackupMemory[],
+    tasks: BackupTask[] = [],
+  ) => mutate(s => s.importProjectSnapshot(project, entries, tasks), id => id > 0, -1), [mutate]);
 
   return {
     projects, isDbReady, error, writeError, saving: pending > 0, dbVersion, externalRevision,
     createProject, deleteProject, updateProjectMemory, getProject, createTask, getRecentSessions,
-    clearSessionHistory, getMemoryEntries, getSyncSnapshot, createMemoryEntry, updateMemoryEntry,
+    clearSessionHistory, getMemoryEntries, getSyncSnapshot, getProjectBackup, createMemoryEntry, updateMemoryEntry,
     deleteMemoryEntry, importProjectSnapshot,
   };
 }

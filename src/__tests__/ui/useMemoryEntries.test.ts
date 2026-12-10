@@ -14,6 +14,7 @@ const mockDb = {
   deleteMemoryEntry: vi.fn(),
   updateMemoryEntry: vi.fn(),
   getMemoryEntries: vi.fn(() => []),
+  getProjectBackup: vi.fn(async () => ({ project: { name: 'Test' }, entries: [], history: [] })),
   importProjectSnapshot: vi.fn(async () => 12),
   getSyncSnapshot: vi.fn(async () => ({ projects: [{ id: 1 }, { id: 2 }], memoryEntries: [{ project_id: 2 }] })),
   projects: [{ id: 1, name: 'Test' }],
@@ -55,10 +56,10 @@ describe('useMemoryEntries', () => {
     expect(mockDb.createMemoryEntry).not.toHaveBeenCalled();
   });
 
-  it('handles export', () => {
+  it('handles export', async () => {
     const { result } = renderHook(() => useMemoryEntries(1, mockDb));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const exported = result.current.handleExportProject({ id: 1, name: 'Test' } as any);
+    const exported = await result.current.handleExportProject({ id: 1, name: 'Test' } as any);
     expect(typeof exported).toBe('string');
   });
   it('saves a local snapshot with memory from unselected projects', async () => {
@@ -77,6 +78,7 @@ describe('useMemoryEntries', () => {
     expect(mockDb.importProjectSnapshot).toHaveBeenCalledWith(
       { name: 'Test', description: 'description', memory: 'instructions' },
       [{ category: 'custom', key: 'k', value: 'v', confidence: 0.6 }],
+      [],
     );
     expect(useAppStore.getState().selectedProject).toBe(12);
   });
@@ -86,7 +88,7 @@ describe('useMemoryEntries', () => {
     await expect(result.current.handleImportProject(JSON.stringify({
       project: { name: 'Test' },
       memoryEntries: [{ category: 'custom', key: 'k', value: 'v' }, { category: 'not-a-category', key: 'k', value: 'v' }],
-    }))).resolves.toBe(false);
+    }))).rejects.toMatchObject({ code: 'memory' });
     expect(mockDb.importProjectSnapshot).not.toHaveBeenCalled();
   });
 
