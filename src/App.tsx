@@ -124,11 +124,14 @@ function AppInner() {
     <WorkspaceFrame>
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 pt-5 pb-8 sm:px-6">
-        <header className="mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-(--workspace-border) pb-4">
-          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">
-            {APP_NAME}
-          </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400">QA workspace</p>
+        <header className="workspace-masthead">
+          <div className="workspace-brand">
+            <svg className="workspace-brand-mark" aria-hidden="true" viewBox="0 0 32 32" fill="none">
+              <path d="M8 4h11l6 6v18H8zM19 4v7h6M12 16h9m-9 5h7" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+            </svg>
+            <h1>{APP_NAME}</h1>
+          </div>
+          <p className="workspace-masthead-label">{t('app.workspace')}</p>
         </header>
 
         {db.error ? (

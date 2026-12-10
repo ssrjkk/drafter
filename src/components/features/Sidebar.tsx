@@ -102,9 +102,13 @@ export const Sidebar = memo(function Sidebar({
       ) : (
         <button
           onClick={onSetApiKey}
-          className="w-full p-3 bg-amber-50 dark:bg-amber-500/20 border border-amber-200 dark:border-amber-500/30 rounded-xl text-amber-600 dark:text-amber-400 text-sm text-center transition-all duration-200"
+          aria-label={t('errors.apiKeyRequired', { provider: 'AI' })}
+          className="workspace-rail-row text-sm font-semibold"
         >
-        {t('errors.apiKeyRequired', { provider: 'AI' })}
+          <span>{t('apiKey.connectLabel')}</span>
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+            <path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </button>
       )}
 
@@ -127,7 +131,7 @@ export const Sidebar = memo(function Sidebar({
               onClick={() => handleDeleteProject(deleteConfirmId)}
               className="flex-1 px-3 py-1.5 bg-red-100 dark:bg-red-500/30 text-red-600 dark:text-red-400 text-xs rounded-lg hover:bg-red-200 dark:hover:bg-red-500/50 transition-colors"
             >
-              Confirm
+              {t('common.confirm')}
             </button>
             <button
               onClick={() => setDeleteConfirmId(null)}

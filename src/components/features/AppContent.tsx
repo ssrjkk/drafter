@@ -194,6 +194,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       outputSource={outputSource}
       draftSaveStatus={draftSaveStatus}
       projectId={selectedProject}
+      onShowGuide={() => setShowOnboarding(true)}
       loading={loadingHere}
       busyElsewhere={isLoading && !loadingHere}
       error={error || db.error}
@@ -226,11 +227,6 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
 
   return (
     <>
-      <div className="mb-1.5 flex justify-end">
-        <button type="button" onClick={() => setShowOnboarding(true)} className="px-2 py-1 text-xs text-gray-600 hover:underline dark:text-gray-400">
-          {t('chat.quickGuide')}
-        </button>
-      </div>
       <MainLayout sidebar={sidebar} main={main} />
       {showOnboarding && (
         <Onboarding onComplete={() => setShowOnboarding(false)} />

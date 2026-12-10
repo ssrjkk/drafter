@@ -20,6 +20,7 @@ interface TabsProps {
   activeTab: string;
   onChange: (tabId: string) => void;
   className?: string;
+  variant?: 'pills' | 'line';
   children?: ReactNode;
 }
 
@@ -41,7 +42,7 @@ function getAccentClasses(color?: string) {
   return map ? `${map.active} ${map.border}` : 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-200 border border-indigo-500/30';
 }
 
-export function Tabs({ tabs, activeTab, onChange, className = '', children }: TabsProps) {
+export function Tabs({ tabs, activeTab, onChange, className = '', variant = 'pills', children }: TabsProps) {
   const groupId = useId();
 
   const handleKeyDown = useCallback(
@@ -76,7 +77,7 @@ export function Tabs({ tabs, activeTab, onChange, className = '', children }: Ta
       <div
         role="tablist"
         onKeyDown={handleKeyDown}
-        className={`flex items-center gap-1 p-1 bg-gray-100 dark:bg-white/5 rounded-lg ${className}`}
+        className={`${variant === 'line' ? 'workspace-tabs' : 'flex items-center gap-1 p-1 bg-gray-100 dark:bg-white/5 rounded-lg'} ${className}`}
       >
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -92,7 +93,7 @@ export function Tabs({ tabs, activeTab, onChange, className = '', children }: Ta
               aria-controls={panelId}
               tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.id)}
-              className={`flex-1 flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
+              className={variant === 'line' ? 'workspace-tab' : `flex-1 flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 ${
                 isActive ? getAccentClasses(tab.accentColor) : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
               }`}
             >

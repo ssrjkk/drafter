@@ -58,3 +58,20 @@ test('can leave the screenshot tool without restarting', async ({ unlockedPage: 
   await expect(page.getByRole('heading', { name: 'Test Plan', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Task description input' })).toBeVisible();
 });
+
+test.describe('localized library on a narrow mobile screen', () => {
+  test.use({ locale: 'ru-RU', colorScheme: 'dark', viewport: { width: 360, height: 800 } });
+
+  test('searches task names and result descriptions in Russian without clipping', async ({ unlockedPage: page }) => {
+    const search = page.getByRole('textbox', { name: /поиск модулей/i });
+    await search.fill('ожидаемое и фактическое');
+    const action = page.getByRole('button', { name: 'Выбрать задачу Баг-репорт', exact: true });
+    await expect(action).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Выбрать задачу Тест-кейсы', exact: true })).toHaveCount(0);
+    await action.focus();
+    await action.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Баг-репорт', exact: true })).toBeVisible();
+    const width = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, screen: innerWidth }));
+    expect(width.content).toBeLessThanOrEqual(width.screen);
+  });
+});

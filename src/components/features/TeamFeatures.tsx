@@ -129,7 +129,7 @@ export const TeamFeatures = memo(function TeamFeatures({ currentProject, onExpor
   }
 
   return (
-    <Accordion icon="↔" title={labels.title} subtitle={labels.subtitle}>
+    <Accordion title={labels.title} subtitle={labels.subtitle}>
       <GlassCard className="space-y-4 p-4 text-xs">
         <p className="text-gray-600 dark:text-gray-400">{labels.description}</p>
         {!currentProject ? <p>{labels.select}</p> : (

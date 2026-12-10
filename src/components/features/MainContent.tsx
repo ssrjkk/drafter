@@ -6,10 +6,10 @@
 
 import { memo, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { RequirementsReview } from '../panels/RequirementsReview';
+import { taskDisplayName } from '../selectors/taskLibraryCopy';
 import { TaskSelector } from '../selectors/TaskSelector';
 import { LazyChatArea, LazyCodebasePanel, LazySessionHistory, LazyScreenshotUploader, LazySuspense } from './LazyComponents';
-import { GlassCard, Tabs } from '../ui';
-import { TASK_TYPES } from '../../config';
+import { Tabs } from '../ui';
 import { t } from '../../lib/i18n';
 import type { TabType } from '../../types';
 import type { AgentStep } from '../../data/agent/types';
@@ -26,6 +26,7 @@ interface MainContentProps {
   outputSource: string | null;
   draftSaveStatus: DraftSaveStatus;
   projectId: number | null;
+  onShowGuide: () => void;
   loading: boolean;
   busyElsewhere: boolean;
   error: string | null;
@@ -61,6 +62,7 @@ export const MainContent = memo(function MainContent({
   outputSource,
   draftSaveStatus,
   projectId,
+  onShowGuide,
   loading,
   busyElsewhere,
   error,
@@ -93,7 +95,6 @@ export const MainContent = memo(function MainContent({
   const pickerButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const pendingFocus = useRef<'search' | 'summary' | null>(null);
-  const task = TASK_TYPES.find(item => item.id === selectedTask);
   const choosingTask = !selectedTask || pickerOpen;
   const screenshot = selectedTask === 'screenshot_analysis';
 
@@ -144,7 +145,10 @@ export const MainContent = memo(function MainContent({
 
   return (
     <div className="space-y-4 md:space-y-5">
-      <Tabs tabs={mainTabs} activeTab={activeTab} onChange={(id) => setActiveTab(id as TabType)} />
+      <div className="workspace-navigation">
+        <Tabs variant="line" tabs={mainTabs} activeTab={activeTab} onChange={(id) => setActiveTab(id as TabType)} />
+        <button type="button" className="workspace-guide" onClick={onShowGuide}>{t('chat.quickGuide')}</button>
+      </div>
 
       {activeTab === 'history' ? (
         <LazySuspense>
@@ -156,38 +160,24 @@ export const MainContent = memo(function MainContent({
         </LazySuspense>
       ) : (
         <>
-          <RequirementsReview projectId={projectId} />
+          {!selectedTask && <RequirementsReview projectId={projectId} />}
           {selectedTask && (
-            <GlassCard className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
-              <div className="flex min-w-0 items-center gap-3">
-                {task && (
-                  <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sm"
-                    style={{ backgroundColor: `${task.color}20` }}>
-                    {task.icon}
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <p className="text-xs text-gray-600 dark:text-gray-400">{t('task.current')}</p>
-                  <h2 className="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{task?.label ?? selectedTask}</h2>
-                </div>
+            <section aria-label={t('task.current')} className="workspace-document-head">
+              <div className="min-w-0">
+                <div className="workspace-eyebrow">{t('task.current')}</div>
+                <h2 className="workspace-document-title">{taskDisplayName(selectedTask)}</h2>
               </div>
-              <button
-                ref={pickerButton}
-                type="button"
-                aria-controls={pickerId}
-                aria-expanded={pickerOpen}
-                onClick={togglePicker}
-                className="min-h-10 rounded-lg border border-gray-300 bg-white/80 px-3 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:border-white/15 dark:bg-white/5 dark:text-gray-100 dark:hover:bg-white/10"
-              >
+              <button ref={pickerButton} type="button" aria-controls={pickerId} aria-expanded={pickerOpen}
+                onClick={togglePicker} className="workspace-quiet-button">
                 {pickerOpen ? t('task.closePicker') : t('task.change')}
               </button>
-            </GlassCard>
+            </section>
           )}
 
           <div id={pickerId} hidden={!choosingTask}>
             {choosingTask && (
               <>
-                {!selectedTask && <p className="mb-3 text-center text-sm text-gray-600 dark:text-gray-400">{t('task.pick')}</p>}
+                {!selectedTask && <h2 className="workspace-index-title">{t('task.pick')}</h2>}
                 <TaskSelector selectedTask={selectedTask} onSelect={selectTask} searchRef={searchInput} />
               </>
             )}
@@ -205,6 +195,7 @@ export const MainContent = memo(function MainContent({
 
           {!screenshot && codebaseConnected && onModeChange && (
             <Tabs
+              variant="line"
               tabs={modeTabs}
               activeTab={agentMode ? 'agent' : 'prompt'}
               onChange={(id) => onModeChange(id as 'prompt' | 'agent')}
@@ -242,6 +233,7 @@ export const MainContent = memo(function MainContent({
             </LazySuspense>
           )}
 
+          {selectedTask && <RequirementsReview projectId={projectId} />}
           {!screenshot && (
             <LazySuspense>
               <LazyCodebasePanel

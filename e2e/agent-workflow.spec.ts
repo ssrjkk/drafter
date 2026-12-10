@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 const DB_TIMEOUT = 15000;
 
 async function waitForAppReady(page: Page) {
-  await page.locator('[role="button"]').first().waitFor({ state: 'visible', timeout: DB_TIMEOUT });
+  await page.getByRole('button', { name: /^Select task / }).first().waitFor({ state: 'visible', timeout: DB_TIMEOUT });
   const skipBtn = page.locator('button[aria-label="Skip onboarding"]');
   if (await skipBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
     await skipBtn.click();
@@ -18,7 +18,7 @@ test.describe('Agent workflow', () => {
     await unlockApp(page);
     await waitForAppReady(page);
 
-    const taskCards = page.locator('[role="button"][aria-label*="task"]');
+    const taskCards = page.getByRole('button', { name: /^Select task / });
     await expect(taskCards.first()).toBeVisible({ timeout: DB_TIMEOUT });
     const count = await taskCards.count();
     expect(count).toBeGreaterThan(0);
@@ -29,7 +29,7 @@ test.describe('Agent workflow', () => {
     await unlockApp(page);
     await waitForAppReady(page);
 
-    const firstTask = page.locator('[role="button"][aria-label*="task"]').first();
+    const firstTask = page.getByRole('button', { name: /^Select task / }).first();
     if (await firstTask.isVisible({ timeout: 3000 }).catch(() => false)) {
       await firstTask.click();
       const textarea = page.locator('textarea[aria-label="Task description input"]');
@@ -42,7 +42,7 @@ test.describe('Agent workflow', () => {
     await unlockApp(page);
     await waitForAppReady(page);
 
-    const firstTask = page.locator('[role="button"][aria-label*="task"]').first();
+    const firstTask = page.getByRole('button', { name: /^Select task / }).first();
     if (await firstTask.isVisible({ timeout: 3000 }).catch(() => false)) {
       await firstTask.click();
       await page.waitForTimeout(300);
@@ -57,7 +57,7 @@ test.describe('Agent workflow', () => {
     await unlockApp(page);
     await waitForAppReady(page);
 
-    const firstTask = page.locator('[role="button"][aria-label*="task"]').first();
+    const firstTask = page.getByRole('button', { name: /^Select task / }).first();
     if (await firstTask.isVisible({ timeout: 3000 }).catch(() => false)) {
       await firstTask.click();
       await page.waitForTimeout(300);

@@ -37,7 +37,7 @@ export function CloudSync({ onSync, projectsCount, canSync }: CloudSyncProps) {
   };
 
   return (
-    <Accordion icon="▣" title={labels.title} subtitle={labels.subtitle}>
+    <Accordion title={labels.title} subtitle={labels.subtitle}>
       <GlassCard className="p-4 space-y-3">
         <p className="text-xs text-gray-500 dark:text-gray-400">
           {labels.description}

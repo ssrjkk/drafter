@@ -13,6 +13,7 @@ interface AutoResizeTextareaProps {
   placeholder?: string;
   className?: string;
   maxLength?: number;
+  variant?: 'default' | 'document';
   'aria-label'?: string;
 }
 
@@ -23,6 +24,7 @@ export function AutoResizeTextarea({
   placeholder, 
   className = "", 
   maxLength,
+  variant = 'default',
   'aria-label': ariaLabel
 }: AutoResizeTextareaProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -47,11 +49,15 @@ export function AutoResizeTextarea({
         placeholder={placeholder}
         maxLength={maxLength}
         aria-label={ariaLabel}
-        aria-describedby={maxLength ? `${generatedId}-count` : undefined}
-        className={`w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-gray-800 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 resize-none transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 focus:border-indigo-500/50 focus:bg-gray-100 dark:focus:bg-white/10 ${className}`}
+        aria-describedby={maxLength && variant === 'default' ? `${generatedId}-count` : undefined}
+        className={`w-full border px-4 py-3 text-sm resize-none ${
+          variant === 'document'
+            ? 'workspace-writing-input rounded-sm border-(--workspace-border) bg-(--workspace-surface) text-(--workspace-ink) placeholder:text-(--workspace-muted)'
+            : 'rounded-xl border-gray-200 bg-gray-50 text-gray-800 placeholder-gray-400 focus:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:placeholder-gray-500 dark:focus:bg-white/10'
+        } ${className}`}
         rows={3}
       />
-      {maxLength && (
+      {maxLength && variant === 'default' && (
         <div id={`${generatedId}-count`} className="absolute bottom-2 right-2 text-xs text-gray-500" aria-live="polite">
           {value.length}/{maxLength}
         </div>

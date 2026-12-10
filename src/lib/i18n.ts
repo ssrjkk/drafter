@@ -17,6 +17,7 @@ const messages: Record<Locale, NestedMessages> = {
   en: {
     app: {
       name: 'Drafter',
+      workspace: 'QA workspace',
       subtitle: 'AI-Powered QA Assistant',
       footer: 'Drafter by ssrjkk | MIT License',
     },
@@ -40,6 +41,8 @@ const messages: Record<Locale, NestedMessages> = {
       import: 'Import',
     },
     project: {
+      newLabel: 'Create new project',
+      newShort: '+ New',
       create: 'Create Project',
       name: 'Project name...',
       delete: 'Delete project',
@@ -48,7 +51,7 @@ const messages: Record<Locale, NestedMessages> = {
       none: 'No projects yet',
     },
     task: {
-      pick: 'Choose a task to get started',
+      pick: 'Task index',
       current: 'Selected task',
       change: 'Change task',
       closePicker: 'Hide task picker',
@@ -140,6 +143,7 @@ const messages: Record<Locale, NestedMessages> = {
       save: 'Save',
     },
     memory: {
+      emptyShort: 'No entries yet',
       structuredUsage: 'These notes are not sent automatically. To use one, add it to the task description.',
       addEntry: 'Add new entry:',
       category: 'Memory category',
@@ -285,6 +289,7 @@ const messages: Record<Locale, NestedMessages> = {
       readFailed: 'Failed to read file',
     },
     apiKey: {
+      connectLabel: 'Connect API key',
       connectionProvider: 'Select the connection provider',
       legacyReconnect: 'The previous key had no provider assigned. Choose the provider and enter its key again.',
       sessionOnly: 'Without a master password, the key stays in this tab until you close or reload it.',
@@ -358,6 +363,7 @@ const messages: Record<Locale, NestedMessages> = {
   ru: {
     app: {
       name: 'Drafter',
+      workspace: 'Рабочая область QA',
       subtitle: 'AI-ассистент для QA',
       footer: 'Drafter by ssrjkk | MIT License',
     },
@@ -381,6 +387,8 @@ const messages: Record<Locale, NestedMessages> = {
       import: 'Импорт',
     },
     project: {
+      newLabel: 'Создать проект',
+      newShort: '+ Проект',
       create: 'Создать проект',
       name: 'Название проекта...',
       delete: 'Удалить проект',
@@ -389,7 +397,7 @@ const messages: Record<Locale, NestedMessages> = {
       none: 'Проектов пока нет',
     },
     task: {
-      pick: 'Выберите задачу, чтобы начать',
+      pick: 'Задачи',
       current: 'Выбранная задача',
       change: 'Сменить задачу',
       closePicker: 'Свернуть список задач',
@@ -481,6 +489,7 @@ const messages: Record<Locale, NestedMessages> = {
       save: 'Сохранить',
     },
     memory: {
+      emptyShort: 'Пока нет записей',
       structuredUsage: 'Эти записи не отправляются автоматически. Чтобы включить запись, добавь её в описание задачи.',
       addEntry: 'Добавить запись:',
       category: 'Категория памяти',
@@ -626,6 +635,7 @@ const messages: Record<Locale, NestedMessages> = {
       readFailed: 'Не удалось прочитать файл',
     },
     apiKey: {
+      connectLabel: 'Подключить API-ключ',
       connectionProvider: 'Выбор провайдера для подключения',
       legacyReconnect: 'У старого ключа не был указан провайдер. Выберите провайдера и введите его ключ заново.',
       sessionOnly: 'Без мастер-пароля ключ хранится только в этой вкладке до её закрытия или перезагрузки.',
@@ -699,6 +709,7 @@ const messages: Record<Locale, NestedMessages> = {
   uk: {
     app: {
       name: 'Drafter',
+      workspace: 'Робоча область QA',
       subtitle: 'AI-асистент для QA',
       footer: 'Drafter by ssrjkk | MIT License',
     },
@@ -722,6 +733,8 @@ const messages: Record<Locale, NestedMessages> = {
       import: 'Імпорт',
     },
     project: {
+      newLabel: 'Створити проєкт',
+      newShort: '+ Проєкт',
       create: 'Створити проект',
       name: 'Назва проекту...',
       delete: 'Видалити проект',
@@ -730,7 +743,7 @@ const messages: Record<Locale, NestedMessages> = {
       none: 'Проектів поки немає',
     },
     task: {
-      pick: 'Виберіть завдання, щоб почати',
+      pick: 'Завдання',
       current: 'Вибране завдання',
       change: 'Змінити завдання',
       closePicker: 'Згорнути список завдань',
@@ -822,6 +835,7 @@ const messages: Record<Locale, NestedMessages> = {
       save: 'Зберегти',
     },
     memory: {
+      emptyShort: 'Записів поки немає',
       structuredUsage: 'Ці записи не надсилаються автоматично. Щоб використати запис, додай його до опису завдання.',
       addEntry: 'Додати запис:',
       category: 'Категорія пам\'яті',
@@ -967,6 +981,7 @@ const messages: Record<Locale, NestedMessages> = {
       readFailed: 'Не вдалося прочитати файл',
     },
     apiKey: {
+      connectLabel: 'Підключити API-ключ',
       connectionProvider: 'Вибір провайдера підключення',
       legacyReconnect: 'У старого ключа не було вказано провайдера. Виберіть провайдера та введіть його ключ повторно.',
       sessionOnly: 'Без майстер-пароля ключ зберігається лише в цій вкладці до її закриття або перезавантаження.',

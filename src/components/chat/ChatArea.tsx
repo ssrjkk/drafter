@@ -8,7 +8,7 @@
 import { getModelInfo } from '../../data/api/types';
 import { useAppStore } from '../../store/useAppStore';
 import { memo, useCallback, useEffect, useState, RefObject } from 'react';
-import { GlassCard, AutoResizeTextarea } from '../ui';
+import { AutoResizeTextarea } from '../ui';
 import { ChatHeader } from './ChatHeader';
 import { LazyExportPanel, LazyMetricsDashboard, LazySuspense } from '../features/LazyComponents';
 import { ChatActions } from './ChatActions';
@@ -112,7 +112,7 @@ export const ChatArea = memo(function ChatArea({
 
   return (
     <div className="space-y-6">
-      <GlassCard className="p-6">
+      <section className="workspace-paper">
         <ChatHeader
           context={context}
           onContextChange={changeDraft}
@@ -135,7 +135,7 @@ export const ChatArea = memo(function ChatArea({
           }}
           placeholder={t('chat.placeholder')}
           maxLength={maxContextLength}
-          className="min-h-32"
+          variant="document" className="min-h-32"
           aria-label={t('chat.taskInputLabel')}
         />
         {contextError && (
@@ -169,7 +169,7 @@ export const ChatArea = memo(function ChatArea({
             : draftSaveStatus === 'failed' ? t('chat.draftFailed')
             : draftSaveStatus === 'conflict' ? t('chat.draftConflict') : null}
         </div>
-      </GlassCard>
+      </section>
 
       {unsupportedImage && <p role="status" className="text-sm text-gray-700 dark:text-gray-300">
         {t('chat.visionRequired')}
@@ -211,6 +211,7 @@ export const ChatArea = memo(function ChatArea({
           )}
           <ChatOutput
             output={output}
+            monospace={selectedTask === 'automation_code' || selectedTask === 'ci_pipeline'}
             loading={loading}
             onCopy={onCopy}
             onShowExport={handleShowExport}
@@ -236,7 +237,7 @@ export const ChatArea = memo(function ChatArea({
           onClick={() => setShowMetrics(!showMetrics)}
           className="text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors flex items-center gap-1"
         >
-          📊 {showMetrics ? t('chat.hideMetrics') : t('chat.showMetrics')}
+          {showMetrics ? t('chat.hideMetrics') : t('chat.showMetrics')}
         </button>
       </div>
 

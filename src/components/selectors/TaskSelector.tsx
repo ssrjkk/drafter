@@ -1,14 +1,9 @@
-/**
- * Task type selector with search and categories
- * @module TaskSelector
- * @author ssrjkk
- */
-
-import { useState, useMemo } from 'react';
-import type { KeyboardEvent, RefObject } from 'react';
-import { GlassCard } from '../ui';
-import { TASK_TYPES, TASK_CATEGORIES, type TaskCategory, type TaskType } from '../../config';
+/** A compact task index: categories organize work, rows describe the result. */
+import { useState, useId } from 'react';
+import type { RefObject } from 'react';
+import { TASK_TYPES, TASK_CATEGORIES, type TaskCategory } from '../../config';
 import { t } from '../../lib/i18n';
+import { taskLibraryCopy } from './taskLibraryCopy';
 
 interface TaskSelectorProps {
   selectedTask: string | null;
@@ -19,119 +14,79 @@ interface TaskSelectorProps {
 export function TaskSelector({ selectedTask, onSelect, searchRef }: TaskSelectorProps) {
   const [activeCategory, setActiveCategory] = useState<TaskCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
-
-  const categoryLabels: Record<TaskCategory, string> = {
-    all: t('task.categories.all'),
-    generate: t('task.categories.generate'),
-    analyze: t('task.categories.analyze'),
-    review: t('task.categories.review'),
-    setup: t('task.categories.setup'),
-  };
-
-  const filteredTasks = useMemo(() => {
-    return TASK_TYPES.filter((task) => {
-      const matchesCategory = activeCategory === 'all' || task.category === activeCategory;
-      const matchesSearch = searchQuery === '' || 
-        task.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        task.id.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesCategory && matchesSearch;
-    });
-  }, [activeCategory, searchQuery]);
+  const groupId = useId();
+  const query = searchQuery.trim().toLocaleLowerCase();
+  const rows = TASK_TYPES.map(task => ({ task, copy: taskLibraryCopy(task) })).filter(({ task, copy }) =>
+    (activeCategory === 'all' || task.category === activeCategory)
+    && (!query || [task.id.replace(/_/g, ' '), task.label, ...copy].some(value => value.toLocaleLowerCase().includes(query))));
+  const groups = TASK_CATEGORIES.filter(category => category !== 'all')
+    .map(category => ({ category, tasks: rows.filter(row => row.task.category === category) }))
+    .filter(group => group.tasks.length > 0);
 
   return (
-    <GlassCard className="p-4">
-      <div className="space-y-3">
-        <div className="relative">
+    <div className="task-index">
+      <div className="task-index-tools">
+        <div className="task-index-search">
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <circle cx="8.5" cy="8.5" r="5" />
+            <path d="m12.5 12.5 4 4" strokeLinecap="round" />
+          </svg>
           <input
             ref={searchRef}
             type="text"
             placeholder={t('task.search')}
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={event => setSearchQuery(event.target.value)}
             aria-label={t('task.searchLabel')}
-            className="w-full rounded-md border border-(--workspace-border) bg-(--workspace-background) px-3 py-2 pl-9 pr-9 text-sm text-gray-900 placeholder:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-gray-100 dark:placeholder:text-gray-400"
           />
-          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-600 dark:text-gray-400">
-            <circle cx="8.5" cy="8.5" r="5" />
-            <path d="m12.5 12.5 4 4" strokeLinecap="round" />
-          </svg>
           {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-              aria-label={t('task.clearSearch')}
-            >
-              ✕
+            <button type="button" onClick={() => setSearchQuery('')} aria-label={t('task.clearSearch')}>
+              <span aria-hidden="true">×</span>
             </button>
           )}
         </div>
-
-        <div className="flex gap-1 overflow-x-auto px-1 py-1">
-          {TASK_CATEGORIES.map((category) => (
-            <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`rounded-md border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                activeCategory === category
-                  ? 'border-indigo-600/40 bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
-                  : 'border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-200'
-              }`}
-            >
-              <span>{categoryLabels[category]}</span>
+        <div className="task-index-filters">
+          {TASK_CATEGORIES.map(category => (
+            <button key={category} type="button" aria-pressed={activeCategory === category}
+              onClick={() => setActiveCategory(category)}>
+              {t(`task.categories.${category}`)}
             </button>
           ))}
         </div>
-
-        {filteredTasks.length === 0 ? (
-          <div className="text-center py-8 text-gray-600 dark:text-gray-400 text-sm">
-          {t('task.noModules', { query: searchQuery })}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-            {filteredTasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                isSelected={selectedTask === task.id}
-                onClick={() => onSelect(task.id)}
-              />
-            ))}
-          </div>
-        )}
       </div>
-    </GlassCard>
-  );
-}
-
-interface TaskCardProps {
-  task: TaskType;
-  isSelected: boolean;
-  onClick: () => void;
-}
-
-function TaskCard({ task, isSelected, onClick }: TaskCardProps) {
-  return (
-    <div
-      onClick={onClick}
-      onKeyDown={(e: KeyboardEvent) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onClick();
-        }
-      }}
-      role="button"
-      tabIndex={0}
-      aria-label={t('task.selectTask', { label: task.label })}
-      aria-pressed={isSelected}
-      className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
-        isSelected
-          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300'
-          : 'border-(--workspace-border) text-gray-800 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-white/5'
-      }`}
-    >
-      {isSelected && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-700 dark:bg-indigo-300" />}
-      <span className="min-w-0 break-words">{task.label}</span>
+      {groups.length === 0 ? (
+        <p className="task-index-empty" role="status">{t('task.noModules', { query: searchQuery })}</p>
+      ) : (
+        <div className="task-index-groups" data-multiple={groups.length > 1}>
+          {groups.map(({ category, tasks }) => (
+            <section key={category} className="min-w-0" aria-labelledby={`${groupId}-${category}`}>
+              <h3 id={`${groupId}-${category}`} className="task-index-group">
+                <span>{t(`task.categories.${category}`)}</span>
+                <span aria-hidden="true">{tasks.length}</span>
+              </h3>
+              <ul className="task-index-list">
+                {tasks.map(({ task, copy: [label, description] }) => (
+                  <li key={task.id}>
+                    <button type="button" className="task-index-row"
+                      aria-label={t('task.selectTask', { label })}
+                      aria-describedby={`${groupId}-${task.id}-desc`}
+                      aria-pressed={selectedTask === task.id}
+                      onClick={() => onSelect(task.id)}>
+                      <span className="task-index-row-copy">
+                        <span className="task-index-row-title">{label}</span>
+                        <span id={`${groupId}-${task.id}-desc`} className="task-index-row-desc">{description}</span>
+                      </span>
+                      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4">
+                        <path d="M4 10h11m-4-4 4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

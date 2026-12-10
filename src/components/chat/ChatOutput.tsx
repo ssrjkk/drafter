@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef, useMemo, memo, RefObject } from 'react';
-import { GlassCard, RippleButton } from '../ui';
+import { RippleButton } from '../ui';
 import { AgentTimeline } from './AgentTimeline';
 import { t } from '../../lib/i18n';
 import type { AgentStep } from '../../data/agent/types';
@@ -24,6 +24,7 @@ function LoadingIndicator() {
 
 interface ChatOutputProps {
   output: string;
+  monospace?: boolean;
   loading: boolean;
   onCopy: () => void;
   onShowExport: () => void;
@@ -33,6 +34,7 @@ interface ChatOutputProps {
 
 export const ChatOutput = memo(function ChatOutput({
   output,
+  monospace = false,
   loading,
   onCopy,
   onShowExport,
@@ -40,18 +42,19 @@ export const ChatOutput = memo(function ChatOutput({
   agentSteps,
 }: ChatOutputProps) {
   const internalRef = useRef<HTMLDivElement>(null);
+  const followTail = useRef(true);
   const outputRef = useMemo(() => externalRef || internalRef, [externalRef]);
   const outputWordCount = useMemo(() => output.trim().split(/\s+/).filter(Boolean).length, [output]);
 
   useEffect(() => {
-    if (outputRef.current) {
+    if (loading && followTail.current && outputRef.current) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
-  }, [output, outputRef]);
+  }, [loading, output, outputRef]);
 
   return (
-    <GlassCard className="p-6">
-      <div className="flex items-center justify-between mb-4">
+    <section className="workspace-paper">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className={`w-2.5 h-2.5 rounded-full ${loading ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
           <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -66,7 +69,7 @@ export const ChatOutput = memo(function ChatOutput({
         {output && !loading && (
           <div className="flex items-center gap-2">
             <RippleButton onClick={onCopy} variant="secondary" className="!px-3 !py-1.5 !text-xs" aria-label={t('chat.copyOutput')}>
-              📋 {t('common.copy')}
+              {t('common.copy')}
             </RippleButton>
             <RippleButton
               onClick={onShowExport}
@@ -74,7 +77,7 @@ export const ChatOutput = memo(function ChatOutput({
               className="!px-3 !py-1.5 !text-xs"
               aria-label={t('chat.exportOptions')}
             >
-              📤 {t('common.export')}
+              {t('common.export')}
             </RippleButton>
           </div>
         )}
@@ -91,18 +94,21 @@ export const ChatOutput = memo(function ChatOutput({
 
       <div
         ref={outputRef as React.RefObject<HTMLDivElement>}
-        className="bg-gray-50 dark:bg-white/5 rounded-xl p-4 max-h-96 overflow-y-auto text-sm leading-relaxed"
+        onScroll={event => {
+          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+          followTail.current = scrollHeight - scrollTop - clientHeight < 24;
+        }}
+        className="max-h-[32rem] overflow-y-auto border-t border-(--workspace-border) px-0.5 pt-3 text-sm leading-relaxed"
       >
         {output ? (
-          <pre className="whitespace-pre-wrap font-mono text-gray-700 dark:text-gray-300">
+          <pre className={`whitespace-pre-wrap break-words leading-relaxed text-(--workspace-ink) ${monospace ? 'font-mono' : 'font-sans'}`}>
             {output}
             {loading && <StreamingCursor />}
           </pre>
         ) : (
           <div className="flex items-center justify-center py-8 text-gray-500">
             <div className="flex flex-col items-center gap-3">
-              <div className="text-2xl animate-bounce">⚡</div>
-              <span>{t('chat.waitingResponse')}</span>
+                <span>{t('chat.waitingResponse')}</span>
             </div>
           </div>
         )}
@@ -113,6 +119,6 @@ export const ChatOutput = memo(function ChatOutput({
           <AgentTimeline steps={agentSteps} isRunning={loading} />
         </div>
       )}
-    </GlassCard>
+    </section>
   );
 });

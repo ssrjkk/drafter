@@ -6,7 +6,6 @@
 
 import { useState, useEffect, memo, useMemo } from 'react';
 import { MEMORY_CATEGORIES, type MemoryCategory, type MemoryEntry } from '../../types/memory';
-import { entriesToMemory, getMemorySummary } from '../../lib/memory';
 import { GlassCard, Accordion, Input, Select } from '../ui';
 import { t } from '../../lib/i18n';
 
@@ -24,8 +23,6 @@ export function StructuredMemory({ projectId, entries, onAddEntry, onDeleteEntry
   const [newKey, setNewKey] = useState('');
   const [newValue, setNewValue] = useState('');
 
-  const memory = useMemo(() => entriesToMemory(entries), [entries]);
-  const summary = useMemo(() => getMemorySummary(memory), [memory]);
 
   const handleAddEntry = () => {
     if (!selectedCategory || !newValue.trim()) return;
@@ -52,9 +49,8 @@ export function StructuredMemory({ projectId, entries, onAddEntry, onDeleteEntry
 
   return (
     <Accordion
-      icon="🧠"
       title={t('memory.title')}
-      subtitle={summary}
+      subtitle={entries.length ? undefined : t('memory.emptyShort')}
       badge={entries.length > 0 ? entries.length : undefined}
     >
       <p className="mb-2 px-1 text-xs text-gray-600 dark:text-gray-400">{t('memory.structuredUsage')}</p>

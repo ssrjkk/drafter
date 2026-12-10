@@ -79,11 +79,11 @@ export function ProjectSelector({
 
   return (
     <>
-      <GlassCard className="p-4">
-        <div className="flex items-center justify-between mb-4">
+      <section className="workspace-rail-projects">
+        <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('project.select')}</h2>
-          <RippleButton onClick={() => setShowNew(!showNew)} variant="secondary" className="!px-3 !py-1.5 !text-xs" aria-expanded={showNew} aria-label="Create new project">
-            + New
+          <RippleButton onClick={() => setShowNew(!showNew)} variant="secondary" className="!px-3 !py-1.5 !text-xs" aria-expanded={showNew} aria-label={t('project.newLabel')}>
+            {t('project.newShort')}
           </RippleButton>
         </div>
         
@@ -115,7 +115,7 @@ export function ProjectSelector({
           className="max-h-64 overflow-y-auto"
         >
           {projects.length === 0 ? (
-            <p className="text-xs text-gray-500 text-center py-4">{t('project.none')}</p>
+            <p className="text-xs text-(--workspace-muted) py-1.5">{t('project.none')}</p>
           ) : (
             <div
               style={{
@@ -176,7 +176,7 @@ export function ProjectSelector({
             </div>
           )}
         </div>
-      </GlassCard>
+      </section>
 
       {selectedProject && (
         <div

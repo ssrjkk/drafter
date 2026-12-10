@@ -80,8 +80,8 @@ function ReviewPanel({ storageKey }: { storageKey: string }) {
   ].join('\n\n');
 
   return (
-    <details className="min-w-0 rounded-lg border border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-white/[0.025]">
-      <summary className="min-h-10 cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:text-gray-100 dark:hover:bg-white/5">
+    <details className="min-w-0 border-b border-(--workspace-border)">
+      <summary className="min-h-10 cursor-pointer px-1 py-2.5 text-sm font-semibold text-(--workspace-accent) hover:bg-(--workspace-hover)">
         {labels.title}
       </summary>
       <div className="space-y-3 border-t border-gray-200 p-3 md:p-4 dark:border-white/10">

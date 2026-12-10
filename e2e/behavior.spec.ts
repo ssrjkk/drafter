@@ -2,7 +2,7 @@ import { test, expect, unlockApp } from './setup';
 import type { Page } from '@playwright/test';
 
 async function selectFirstTask(page: Page) {
-  const taskCard = page.locator('[role="button"][aria-label^="Select task"]').first();
+  const taskCard = page.getByRole('button', { name: /^Select task / }).first();
   await taskCard.click();
 }
 

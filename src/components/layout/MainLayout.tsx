@@ -17,7 +17,7 @@ export function MainLayout({ sidebar, main }: MainLayoutProps) {
       <main id="main-content" tabIndex={-1} className="min-w-0 space-y-6 lg:col-span-9 lg:col-start-4 lg:row-start-1">
         {main}
       </main>
-      <aside className="min-w-0 space-y-4 lg:col-span-3 lg:col-start-1 lg:row-start-1">
+      <aside className="min-w-0 space-y-4 workspace-rail lg:col-span-3 lg:col-start-1 lg:row-start-1">
         {sidebar}
       </aside>
     </div>
