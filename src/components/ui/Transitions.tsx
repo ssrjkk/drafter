@@ -94,22 +94,20 @@ interface CollapseProps {
   show: boolean;
   children: ReactNode;
   className?: string;
-  duration?: number;
 }
 
-export function Collapse({ show, children, className = '', duration = 250 }: CollapseProps) {
-  const reducedMotion = useReducedMotion();
+export function Collapse({ show, children, className = '' }: CollapseProps) {
+  // Keep drafts mounted, but remove closed panels from paint, layout and
+  // focus in the same render. A 0fr/zero-height wrapper is not equivalent
+  // to hiding its contents and must not be used as the closed state.
   return (
     <div
-      className={`grid ${className}`}
+      className={className}
+      hidden={!show}
       aria-hidden={!show}
-      inert={!show}
-      style={{
-        gridTemplateRows: show ? '1fr' : '0fr',
-        transition: reducedMotion ? undefined : `grid-template-rows ${duration}ms ease-out`,
-      }}
+      style={show ? undefined : { display: 'none' }}
     >
-      <div className="min-h-0 overflow-hidden">{children}</div>
+      {children}
     </div>
   );
 }
