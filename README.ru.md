@@ -19,6 +19,8 @@
 
 <a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Первый экран Drafter с редактором новой задачи" width="900"/></a>
 
+Интерфейс использует [Onest](https://fontsource.org/fonts/onest) с поддержкой кириллицы. Шрифт загружается из самой сборки. [Тёмная тема](docs/screenshots/review-text.png) · [Подключение с телефона](docs/screenshots/connection-mobile.png).
+
 Живое демо: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — черновик можно начать до выбора типа задачи и подключения API-ключа.
 
 [Сравнение по тексту](docs/screenshots/review-text.png) · [Сравнение по ID](docs/screenshots/review.png). Обычный текст сравнивается по строкам; режим по ID позволяет сопоставлять требования и добавлять заметки QA. Оба работают без модели и ключа.

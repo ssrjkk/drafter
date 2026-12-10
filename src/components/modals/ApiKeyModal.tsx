@@ -88,7 +88,7 @@ export function ApiKeyModal({ onClose }: ApiKeyModalProps) {
           }}
           aria-label={t('apiKey.connectionProvider')}
           disabled={saving}
-          className="w-full rounded-lg border border-gray-300 bg-white p-2 text-gray-900 dark:border-white/20 dark:bg-slate-900 dark:text-gray-100"
+          className="workspace-field w-full"
         >
           {getSelectableProviders().map(id => <option value={id} key={id}>{PROVIDER_INFO[id].name}</option>)}
         </select>
@@ -96,7 +96,7 @@ export function ApiKeyModal({ onClose }: ApiKeyModalProps) {
       {legacy && !registered && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">{t('apiKey.legacyReconnect')}</p>}
       {!vaultReady && <div className="mb-3 text-sm text-gray-700 dark:text-gray-300">
         <p>{t('apiKey.sessionOnly')}</p>
-        <button type="button" onClick={() => setSettingUpVault(true)} className="mt-1 text-teal-700 underline dark:text-teal-300">
+        <button type="button" onClick={() => setSettingUpVault(true)} className="workspace-inline-button mt-1">
           {t('apiKey.enableVault')}
         </button>
       </div>}
@@ -106,7 +106,7 @@ export function ApiKeyModal({ onClose }: ApiKeyModalProps) {
           href={providerInfo.docsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-purple-600 dark:text-purple-400 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+          className="workspace-accent underline"
         >
           {new URL(providerInfo.docsUrl).hostname}
         </a>
@@ -121,7 +121,7 @@ export function ApiKeyModal({ onClose }: ApiKeyModalProps) {
         placeholder={t('apiKey.placeholder')}
         aria-label={t('apiKey.label')}
         autoFocus
-        className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 focus:border-purple-500 transition-colors"
+        className="workspace-field w-full"
       />
       {error && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>}
       {registered && (
@@ -133,14 +133,14 @@ export function ApiKeyModal({ onClose }: ApiKeyModalProps) {
         <button
           onClick={onClose}
           disabled={saving}
-          className="flex-1 px-4 py-2 bg-gray-100 dark:bg-white/5 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-white/10 transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+          className="workspace-secondary flex-1 px-4 py-2 disabled:opacity-50"
         >
           {t('common.cancel')}
         </button>
         <button
           onClick={handleSave}
           disabled={saving || !key.trim()}
-          className="flex-1 px-4 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+          className="workspace-primary-button flex-1 px-4 py-2 disabled:opacity-50"
         >
           {saving ? t('apiKey.saving') : t('common.save')}
         </button>

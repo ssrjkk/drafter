@@ -24,8 +24,8 @@ test('keeps source and generated result on one desktop spread and stacks them on
   const output = page.getByText(result, { exact: true });
   await expect(output).toBeVisible();
   expect(await output.evaluate(async node => {
-    const fonts = await document.fonts.load('16px "PT Sans"', node.textContent ?? '');
-    return getComputedStyle(node).fontFamily.includes('PT Sans') && fonts.length > 0;
+    const fonts = await document.fonts.load('16px "Onest Variable"', node.textContent ?? '');
+    return getComputedStyle(node).fontFamily.includes('Onest Variable') && fonts.length > 0;
   })).toBe(true);
   const desktopInput = (await input.boundingBox())!;
   const desktopOutput = (await output.boundingBox())!;

@@ -153,7 +153,13 @@ export const MainContent = memo(function MainContent({
     <div className="space-y-4 md:space-y-5">
       <Tabs variant="line" tabs={mainTabs} activeTab={activeTab}
         onChange={id => setActiveTab(id as TabType)}
-        actions={<button type="button" className="workspace-guide" onClick={onShowGuide}>{t('chat.quickGuide')}</button>}>
+        actions={<button type="button" className="workspace-guide" onClick={onShowGuide} aria-label={t('chat.quickGuide')}>
+          <span className="workspace-guide-word">{t('chat.quickGuide')}</span>
+          <svg className="workspace-guide-icon" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" />
+            <path d="M8 7.8a2 2 0 1 1 3.2 1.6c-.8.6-1.2 1.1-1.2 2M10 14h.01" strokeLinecap="round" />
+          </svg>
+        </button>}>
         <TabPanel tabId="review" activeTab={activeTab} className="mt-4">
           {activeTab === 'review' && <RequirementsReview projectId={projectId} />}
         </TabPanel>

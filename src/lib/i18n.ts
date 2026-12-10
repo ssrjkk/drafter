@@ -18,6 +18,7 @@ const messages: Record<Locale, NestedMessages> = {
     app: {
       name: 'Drafter',
       workspace: 'QA workspace',
+      darkTheme: 'Dark theme',
       subtitle: 'AI-Powered QA Assistant',
       footer: 'Drafter by ssrjkk | MIT License',
     },
@@ -378,6 +379,7 @@ const messages: Record<Locale, NestedMessages> = {
     app: {
       name: 'Drafter',
       workspace: 'Рабочая область QA',
+      darkTheme: 'Тёмная тема',
       subtitle: 'AI-ассистент для QA',
       footer: 'Drafter by ssrjkk | MIT License',
     },
@@ -738,6 +740,7 @@ const messages: Record<Locale, NestedMessages> = {
     app: {
       name: 'Drafter',
       workspace: 'Робоча область QA',
+      darkTheme: 'Темна тема',
       subtitle: 'AI-асистент для QA',
       footer: 'Drafter by ssrjkk | MIT License',
     },

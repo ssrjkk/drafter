@@ -9,7 +9,7 @@ import { ReviewInspector } from './ReviewInspector';
 
 const fields: ReviewSource[] = ['previous', 'next', 'notes'];
 const quietButton = 'inline-flex min-h-10 items-center rounded-md border border-gray-300 px-3 py-1 text-sm text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-50 dark:border-white/20 dark:text-gray-100 dark:hover:bg-white/10';
-const fieldClass = 'w-full resize-y rounded-md border border-gray-300 bg-white p-2.5 text-sm text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:border-white/20 dark:bg-black/15 dark:text-gray-100';
+const fieldClass = 'workspace-field w-full resize-y';
 
 function initialDraft(storageKey: string) {
   try {

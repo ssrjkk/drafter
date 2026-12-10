@@ -92,19 +92,19 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md' 
     >
       <div
         data-testid="modal-backdrop"
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+        className="fixed inset-0 workspace-dialog-backdrop flex items-center justify-center z-50 p-4"
         onClick={onClose}
       >
         <div
           ref={contentRef}
           tabIndex={-1}
-          className={`bg-white dark:bg-slate-800/95 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-glass-lg ${maxWidth} w-full animate-scaleIn`}
+          className={`workspace-dialog ${maxWidth} w-full animate-scaleIn`}
           onClick={(e: React.MouseEvent) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
         >
-          <h3 id={titleId} className="text-lg font-semibold text-gray-800 dark:text-white mb-4">
+          <h3 id={titleId} className="workspace-dialog-title">
             {title}
           </h3>
           {children}

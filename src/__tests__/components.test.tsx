@@ -58,7 +58,7 @@ describe('RippleButton', () => {
 
   it('applies secondary variant correctly', () => {
     const { container } = render(<RippleButton variant="secondary">Button</RippleButton>);
-    expect(container.querySelector('button')).toHaveClass('bg-gray-100');
+    expect(container.querySelector('button')).toHaveClass('workspace-secondary');
   });
 
   it('applies danger variant correctly', () => {

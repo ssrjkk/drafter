@@ -86,7 +86,7 @@ test('portable backup restores visible history and memory in a clean browser pro
     await expect(restored.getByText('Restore memory marker')).toBeVisible();
     await restored.getByRole('tab', { name: /History/ }).click();
     await expect(restored.getByRole('button', { name: /clear all/i })).toBeVisible();
-    await restored.getByRole('textbox', { name: /search/i }).fill('Restored result marker');
+    await restored.getByRole('searchbox', { name: /search/i }).fill('Restored result marker');
     await expect(restored.getByText('Original requirement', { exact: true }).filter({ visible: true })).toBeVisible();
   } finally { await clean.close(); }
 });

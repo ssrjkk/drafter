@@ -16,7 +16,7 @@ interface GlassCardProps {
 export function GlassCard({ children, className = "", hover = false, glow = false }: GlassCardProps) {
   return (
     <div
-      className={`rounded-xl border border-(--workspace-border) bg-(--workspace-surface) ${
+      className={`rounded-sm border border-(--workspace-border) bg-(--workspace-surface) ${
         hover ? 'transition-colors hover:border-gray-400 dark:hover:border-gray-500' : ''
       } ${glow ? 'shadow-glow' : ''} ${className}`}
     >

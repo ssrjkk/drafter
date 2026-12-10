@@ -5,7 +5,6 @@
  */
 
 import { useState, useRef, useEffect } from 'react';
-import type { KeyboardEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { GlassCard, RippleButton, AutoResizeTextarea } from '../ui';
 import { formatDate } from '../../lib';
@@ -99,7 +98,7 @@ export function ProjectSelector({
               placeholder={t('project.name')}
               aria-label={t('project.name')}
               aria-invalid={!!nameError}
-              className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 focus:border-indigo-500/50"
+              className="workspace-field w-full"
             />
             {nameError && (
               <p className="text-xs text-amber-400 animate-slideUp">{nameError}</p>
@@ -139,36 +138,13 @@ export function ProjectSelector({
                       paddingBottom: '0.5rem',
                     }}
                   >
-                    <div
-                      onClick={() => onSelect(p.id)}
-                      onKeyDown={(e: KeyboardEvent) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          onSelect(p.id);
-                        }
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`Select project ${p.name}`}
-                      className={`h-full p-3 rounded-lg cursor-pointer transition-all duration-200 ${
-                        selectedProject === p.id
-                          ? 'bg-indigo-500/20 border border-indigo-500/30'
-                          : 'bg-white/5 border border-transparent hover:bg-white/10'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between h-full">
-                        <div>
-                          <p className="text-sm font-medium">{p.name}</p>
-                          <p className="text-xs text-gray-500">{formatDate(p.updated_at)}</p>
-                        </div>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); onDelete(p.id); }}
-                          aria-label={`Delete project ${p.name}`}
-                          className="text-gray-500 hover:text-red-400 text-lg"
-                        >
-                          ×
-                        </button>
-                      </div>
+                    <div className="project-row h-full" data-current={selectedProject === p.id}>
+                      <button type="button" onClick={() => onSelect(p.id)} aria-label={`Select project ${p.name}`} aria-pressed={selectedProject === p.id}>
+                        <span className="block truncate text-sm font-bold" title={p.name}>{p.name}</span>
+                        <span className="block truncate text-xs text-(--workspace-muted)">{formatDate(p.updated_at)}</span>
+                      </button>
+                      <button type="button" onClick={() => onDelete(p.id)} aria-label={`Delete project ${p.name}`}
+                        className="project-delete text-lg">×</button>
                     </div>
                   </div>
                 );

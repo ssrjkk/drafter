@@ -10,6 +10,7 @@ import { MasterPasswordModal } from './components/modals/MasterPasswordModal';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { SkeletonCard } from './components/ui/Skeleton';
 import { ToastProvider, useToast } from './components/ui/Toast';
+import { useTheme } from './hooks/useTheme';
 import { useDatabase } from './hooks/useDatabase';
 import { useAppLifecycle } from './hooks/useAppLifecycle';
 import { loadProviderCredentials } from './lib/providerCredentials';
@@ -49,6 +50,7 @@ function AppInner() {
   const setProviderKey = useAppStore((s) => s.setProviderKey);
   const setShowApiKeyInput = useAppStore((s) => s.setShowApiKeyInput);
   const db = useDatabase();
+  const { isDark, toggleTheme } = useTheme();
   const [keyReady, setKeyReady] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -127,11 +129,20 @@ function AppInner() {
         <header className="workspace-masthead">
           <div className="workspace-brand">
             <svg className="workspace-brand-mark" aria-hidden="true" viewBox="0 0 32 32" fill="none">
-              <path d="M8 4h11l6 6v18H8zM19 4v7h6M12 16h9m-9 5h7" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+              <path d="M8 6h11l5 5v15H8zM19 6v6h5M12 16h8m-8 4h5" stroke="currentColor" strokeWidth="1.55" strokeLinejoin="round" strokeLinecap="round" />
             </svg>
             <h1>{APP_NAME}</h1>
           </div>
-          <p className="workspace-masthead-label">{t('app.workspace')}</p>
+          <div className="flex items-center gap-3">
+            <p className="workspace-masthead-label">{t('app.workspace')}</p>
+            <button type="button" className="workspace-theme" aria-label={t('app.darkTheme')} aria-pressed={isDark} onClick={toggleTheme}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                {isDark
+                  ? <path d="M20.6 15A8.2 8.2 0 0 1 9 3.4 8.7 8.7 0 1 0 20.6 15Z" />
+                  : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" strokeLinecap="round" /></>}
+              </svg>
+            </button>
+          </div>
         </header>
 
         {db.error ? (
@@ -153,7 +164,7 @@ function AppInner() {
                 {db.writeError}
               </p>
             )}
-            <AppContent db={db} />
+            <AppContent db={db} toggleTheme={toggleTheme} />
           </UseCasesProvider>
         ) : (
           <div className="space-y-4" role="status" aria-live="polite" aria-label={t('errors.loadingDatabase')}>

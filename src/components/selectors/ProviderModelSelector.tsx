@@ -25,7 +25,7 @@ export const ProviderModelSelector = memo(function ProviderModelSelector() {
         value={provider}
         onChange={(e) => setProvider(e.target.value as AiProvider)}
         disabled={loading}
-        className="min-w-0 max-w-full text-sm bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-3 py-1.5 text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 focus:border-purple-500 transition-colors"
+        className="workspace-field min-w-0 max-w-full"
         aria-label={t('provider.provider')}
       >
         {providers.map((p) => (
@@ -38,7 +38,7 @@ export const ProviderModelSelector = memo(function ProviderModelSelector() {
         value={model}
         onChange={(e) => setModel(e.target.value)}
         disabled={loading}
-        className="min-w-0 max-w-full text-sm bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-3 py-1.5 text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 focus:border-purple-500 transition-colors"
+        className="workspace-field min-w-0 max-w-full"
         aria-label={t('provider.model')}
       >
         {models.map((m) => (

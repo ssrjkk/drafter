@@ -17,6 +17,8 @@
 
 <a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter first screen with the new task editor (Russian interface)" width="900"/></a>
 
+The interface uses [Onest](https://fontsource.org/fonts/onest), served locally with Cyrillic support. [Dark comparison](docs/screenshots/review-text.png) · [Mobile connection dialog](docs/screenshots/connection-mobile.png).
+
 Live demo: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — the screenshot shows the editor before any task type or API key is selected.
 
 [Compare by text](docs/screenshots/review-text.png) · [Compare by ID](docs/screenshots/review.png). Paste both versions for a local line diff, or use explicit IDs to compare requirements and attach QA notes. No model or API key needed.

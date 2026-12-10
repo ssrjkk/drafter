@@ -74,9 +74,9 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
     <div className="space-y-3">
       <p id={helpId} className="text-sm text-(--workspace-muted)">{labels.description}</p>
       <div className="review-sources review-sources--plain">
-        {sources.map(source => <label key={source} className="min-w-0 space-y-1 text-sm">
+        {sources.map(source => <label key={source} className="min-w-0 space-y-1 text-sm text-(--workspace-ink)">
           <span>{common.labels[source]}</span>
-          <textarea aria-describedby={helpId} className="plain-review-input" rows={5} maxLength={MAX_REVIEW_INPUT}
+          <textarea aria-describedby={helpId} className="workspace-field plain-review-input" rows={5} maxLength={MAX_REVIEW_INPUT}
             onPaste={event => {
               const input = event.currentTarget;
               const pasted = event.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');

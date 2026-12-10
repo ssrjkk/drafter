@@ -56,7 +56,7 @@ export function AutoResizeTextarea({
         className={`w-full border px-4 py-3 text-sm resize-none ${
           variant === 'document'
             ? 'workspace-writing-input rounded-sm border-(--workspace-border) bg-(--workspace-surface) text-(--workspace-ink) placeholder:text-(--workspace-muted)'
-            : 'rounded-xl border-gray-200 bg-gray-50 text-gray-800 placeholder-gray-400 focus:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:placeholder-gray-500 dark:focus:bg-white/10'
+            : 'workspace-field'
         } ${className}`}
         rows={3}
       />

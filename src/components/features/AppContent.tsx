@@ -12,7 +12,7 @@ import { useToast } from '../ui';
 import { t } from '../../lib/i18n';
 import { deleteProjectWorkspaces, subscribeToDraftStorage, workspaceKey } from '../../lib/workspaceDrafts';
 import { MainLayout } from '../layout/MainLayout';
-import { useTheme, useKeyboardShortcuts } from '../../hooks';
+import { useKeyboardShortcuts } from '../../hooks';
 import { useDatabase } from '../../hooks/useDatabase';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useProjectData } from '../../hooks/useProjectData';
@@ -27,9 +27,10 @@ type UseDatabaseReturn = ReturnType<typeof useDatabase>;
 
 interface AppContentProps {
   db: UseDatabaseReturn;
+  toggleTheme: () => void;
 }
 
-export const AppContent = memo(function AppContent({ db }: AppContentProps) {
+export const AppContent = memo(function AppContent({ db, toggleTheme }: AppContentProps) {
   const output = useAppStore((s) => s.output);
   const outputSource = useAppStore((s) => s.outputSource);
   const draftSaveStatus = useAppStore((s) => s.draftSaveStatus);
@@ -54,7 +55,6 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   const mode = useAppStore((s) => s.mode);
   const setMode = useAppStore((s) => s.setMode);
   const outputRef = useRef<HTMLDivElement>(null);
-  const { toggleTheme } = useTheme();
   const isOnline = useOnlineStatus();
   const [contextError, setContextError] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
