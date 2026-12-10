@@ -98,7 +98,7 @@ export const Sidebar = memo(function Sidebar({
       {apiKeyValid ? (
         <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
           <span className="w-2 h-2 bg-emerald-400 rounded-full" />
-          {t('apiKey.keySet')}
+          <span>{t('apiKey.keySet')}</span>
           <button onClick={onSetApiKey} className="ml-2 text-gray-500 hover:text-gray-800 dark:hover:text-white">{t('common.edit')}</button>
         </div>
       ) : (

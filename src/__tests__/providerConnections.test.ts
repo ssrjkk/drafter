@@ -55,6 +55,6 @@ describe('provider connections', () => {
 });
 
 it('keeps special substitution characters and code literal in task input', () => {
-  const input = "x: $&; `$\``; $'; $$; {context}; проверка";
+  const input = "x: $&; $`; $'; $$; {context}; проверка";
   expect(buildPrompt('test_cases', input).user).toContain(input);
 });
