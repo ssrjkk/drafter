@@ -50,6 +50,7 @@ interface AppState {
   showApiKeyInput: boolean;
   setShowApiKeyInput: (show: boolean) => void;
 
+  runWorkspaceKey: string | null;
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
 
@@ -184,6 +185,7 @@ export const useAppStore = create<AppState>()(
     showApiKeyInput: false,
     setShowApiKeyInput: (show) => set((state) => { state.showApiKeyInput = show; }),
 
+    runWorkspaceKey: null,
     isLoading: false,
     setIsLoading: (loading) => set((state) => { state.isLoading = loading; }),
 

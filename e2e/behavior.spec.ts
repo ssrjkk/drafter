@@ -57,6 +57,7 @@ test.describe('Behavior: message flow', () => {
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('toggle-command-palette')));
     const resetCmd = page.locator('button', { hasText: 'Reset Task' });
     await expect(resetCmd).toBeVisible({ timeout: 5000 });
+    page.once('dialog', dialog => dialog.accept());
     await resetCmd.click();
 
     await expect(textarea).toHaveValue('');

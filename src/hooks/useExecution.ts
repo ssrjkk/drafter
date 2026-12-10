@@ -13,6 +13,7 @@ import { ErrorService } from '../lib/errorService';
 import { redactSecrets } from '../data/api/requestUtils';
 import { getModelInfo } from '../data/api/types';
 import { t } from '../lib/i18n';
+import { workspaceKey } from '../lib/workspaceDrafts';
 import { SECURITY_CONFIG } from '../config';
 import { LIMITS } from '../lib/constants';
 import type { AgentStep } from '../data/agent/types';
@@ -53,6 +54,7 @@ export function useExecution(
     abortApi();
     restoreWorkspaceResult();
     setAgentSteps([]);
+    useAppStore.setState({ runWorkspaceKey: null });
     setIsLoading(false);
   }, [abortApi, restoreWorkspaceResult, setAgentSteps, setIsLoading]);
 
@@ -115,6 +117,7 @@ export function useExecution(
       }
     };
 
+    useAppStore.setState({ runWorkspaceKey: workspaceKey(run.projectId, run.taskType) });
     setIsLoading(true);
     setError(null);
     setOutput('');
@@ -144,7 +147,7 @@ export function useExecution(
         systemPrompt = SCREENSHOT_SYSTEM_PROMPT;
       } else {
         const project = run.projectId !== null ? getProject(run.projectId) : undefined;
-        const prompt = buildPrompt(run.taskType, context, project?.memory);
+        const prompt = buildPrompt(run.taskType, context, run.projectId !== null && run.projectId === s.selectedProject ? s.currentMemory : project?.memory);
         systemPrompt = prompt.system;
         userPrompt = prompt.user;
       }
@@ -171,6 +174,7 @@ export function useExecution(
       // A previous run resolving after Reset must not clear the new run's state.
       if (current()) {
         activeRun.current = null;
+        useAppStore.setState({ runWorkspaceKey: null });
         setIsLoading(false);
         performance.mark('execute:end');
         performance.measure('execute', 'execute:start', 'execute:end');

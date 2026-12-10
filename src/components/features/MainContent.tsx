@@ -27,6 +27,7 @@ interface MainContentProps {
   draftSaveStatus: DraftSaveStatus;
   projectId: number | null;
   loading: boolean;
+  busyElsewhere: boolean;
   error: string | null;
   maxContextLength: number;
   apiKeyValid: boolean;
@@ -61,6 +62,7 @@ export const MainContent = memo(function MainContent({
   draftSaveStatus,
   projectId,
   loading,
+  busyElsewhere,
   error,
   maxContextLength,
   apiKeyValid,
@@ -220,6 +222,7 @@ export const MainContent = memo(function MainContent({
                 draftSaveStatus={draftSaveStatus}
                 projectId={projectId}
                 loading={loading}
+                busyElsewhere={busyElsewhere}
                 error={error}
                 maxContextLength={maxContextLength}
                 selectedTask={selectedTask}

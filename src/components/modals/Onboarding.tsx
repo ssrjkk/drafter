@@ -39,13 +39,14 @@ interface OnboardingProps {
 
 export function Onboarding({ onComplete }: OnboardingProps) {
   const [currentStep, setCurrentStep] = useState(0);
+  const dialog = useRef<HTMLDivElement>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
   const steps: OnboardingStep[] = [
-    { icon: '🔑', title: t('onboarding.apiKeyTitle'), description: t('onboarding.apiKeyDescription') },
     { icon: '📋', title: t('onboarding.taskTitle'), description: t('onboarding.taskDescription') },
     { icon: '✏️', title: t('onboarding.contextTitle'), description: t('onboarding.contextDescription') },
+    { icon: '🔑', title: t('onboarding.apiKeyTitle'), description: t('onboarding.apiKeyDescription') },
     { icon: '🚀', title: t('onboarding.executeTitle'), description: t('onboarding.executeDescription') },
   ];
 
@@ -68,8 +69,27 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   }, [stepCount]);
 
   useEffect(() => {
+    const previousFocus = document.activeElement;
+    dialog.current?.focus();
+    return () => { if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus(); };
+  }, []);
+
+  useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { handleSkip(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); handleSkip(); return; }
+      if (e.key === 'Tab') {
+        const items = Array.from(dialog.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
+        const first = items[0], last = items[items.length - 1];
+        if (first && last && (
+          (e.shiftKey && (document.activeElement === first || document.activeElement === dialog.current))
+          || (!e.shiftKey && document.activeElement === last)
+          || !dialog.current?.contains(document.activeElement)
+        )) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+        return;
+      }
       if (e.key === 'Enter' || e.key === ' ') {
         const el = document.activeElement as HTMLElement | null;
         if (el?.tagName === 'BUTTON') return;
@@ -77,8 +97,8 @@ export function Onboarding({ onComplete }: OnboardingProps) {
         handleNext();
       }
     };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    document.addEventListener('keydown', handleKey, true);
+    return () => document.removeEventListener('keydown', handleKey, true);
   }, [handleNext, handleSkip]);
 
   const handlePrev = () => {
@@ -92,7 +112,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fadeIn"
-      role="dialog" aria-modal="true" aria-label={t('onboarding.title')}
+      ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('onboarding.title')}
     >
       <div className="absolute inset-0 bg-black/60 backdrop-blur-xs" onClick={handleSkip} role="presentation" />
 

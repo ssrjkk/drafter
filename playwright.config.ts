@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const testPagesArtifact = process.env.TEST_PAGES_ARTIFACT === '1';
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
@@ -10,7 +12,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : 2,
   reporter: [['html', { open: 'never' }], ['list']],
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: testPagesArtifact ? 'http://127.0.0.1:5173' : 'http://localhost:5173',
     trace: 'on-first-retry',
     video: 'retain-on-failure',
     actionTimeout: 15_000,
@@ -19,8 +21,8 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   ],
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
+    command: testPagesArtifact ? 'python3 scripts/serve-pages-ci.py' : 'npm run dev',
+    url: testPagesArtifact ? 'http://127.0.0.1:5173/drafter/' : 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
     timeout: 60000,
   },

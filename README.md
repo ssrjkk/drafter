@@ -15,7 +15,7 @@
 
 **[Russian / Русский](README.ru.md)**
 
-<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter in the browser: module grid, project list, memory and rate limit" width="900"/></a>
+<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter in the browser: module grid, project list, and memory" width="900"/></a>
 
 Live demo: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — the screenshot is the deployed build with no AI key configured, so the "AI key required" banner is the real state.
 
@@ -132,11 +132,18 @@ npm run preview   # preview locally
 </td>
 <td width="50%">
 
+### Working copies and project backups
+
+- **Compare requirements** matches explicit IDs between two versions, highlights changed and removed items, and keeps QA notes. It does not call an AI service. Try the built-in example without a key.
+- The editor saves a separate text working copy per project and task in this browser. With no project selected, results stay in the personal working copy rather than project history. Screenshots are kept in the current tab only.
+- **Project backup** restores project notes, structured memory and saved history in a new project. It does not include working copies, images or credentials. A browser snapshot is not a portable backup.
+- Generation sends the task and supported attachments to the selected AI provider. An API key is tab-only unless you opt in to saving it with a master password. Result exports omit the original task input by default.
+
 ### Smart Features
 
 - **Provider & Model Selection** — switch between 9 AI providers and their models on the fly
 - **Streaming responses** — output appears in real-time
-- **Structured Memory** — AI extracts tech stack, bug patterns, conventions, and reuses them across tasks
+- **Structured Memory** — keep project reference notes; add the relevant notes to the description when preparing a request
 - **Context Presets** — pre-built templates for E2E, Unit, API, Mobile testing
 - **Agent Mode** — multi-step reasoning for complex QA tasks
 - **Export** — Markdown, PDF, JSON, CSV, TXT
@@ -177,7 +184,7 @@ npm run preview   # preview locally
 
 ## AI Providers
 
-Drafter supports **9 providers** with a unified interface. Pick any — the experience is identical.
+Drafter supports **9 providers** with a unified interface. Keep a separate connection per provider. Models differ in input types, availability, and limits.
 
 | Provider | Free? | Default Model | Get Key |
 |----------|-------|---------------|---------|

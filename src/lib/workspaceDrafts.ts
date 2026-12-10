@@ -111,6 +111,24 @@ export function flushWorkspaces(): void {
   entries.forEach((_value, key) => flushWorkspace(key));
 }
 
+export function deleteProjectWorkspaces(project: number): boolean {
+  const prefix = `${project}:`;
+  for (const [key, draft] of entries) {
+    if (!key.startsWith(prefix)) continue;
+    if (draft.timer) clearTimeout(draft.timer);
+    entries.delete(key);
+  }
+  try {
+    const storedPrefix = KEY_PREFIX + prefix;
+    localStorage.removeItem(`drafter-review-v1:${project}`);
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(storedPrefix)) localStorage.removeItem(key);
+    }
+    return true;
+  } catch { return false; }
+}
+
 export function subscribeToDraftStorage(listener: (key: string, status: DraftSaveStatus) => void): () => void {
   listeners.add(listener);
   const flushWhenHidden = () => { if (document.visibilityState === 'hidden') flushWorkspaces(); };

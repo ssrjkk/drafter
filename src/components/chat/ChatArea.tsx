@@ -26,6 +26,7 @@ interface ChatAreaProps {
   draftSaveStatus?: DraftSaveStatus;
   projectId?: number | null;
   loading: boolean;
+  busyElsewhere?: boolean;
   error: string | null;
   maxContextLength: number;
   selectedTask: string | null;
@@ -51,6 +52,7 @@ export const ChatArea = memo(function ChatArea({
   draftSaveStatus = 'idle',
   projectId = null,
   loading,
+  busyElsewhere = false,
   error,
   maxContextLength,
   selectedTask,
@@ -174,7 +176,8 @@ export const ChatArea = memo(function ChatArea({
       </p>}
       <ChatActions
         loading={loading}
-        canExecute={!!canExecute}
+        canExecute={!!canExecute && !busyElsewhere}
+        busyElsewhere={busyElsewhere}
         hasWork={!!(context || output || hasScreenshot)}
         onExecute={onExecute}
         onReset={onReset}
@@ -200,6 +203,9 @@ export const ChatArea = memo(function ChatArea({
 
       {(output || loading) && (
         <div className="animate-slideUp">
+          {!loading && selectedTask === 'screenshot_analysis' && (
+            <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">{t('chat.screenshotResultNote')}</p>
+          )}
           {!loading && outputSource != null && context !== outputSource && (
             <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">{t('chat.previousResult')}</p>
           )}

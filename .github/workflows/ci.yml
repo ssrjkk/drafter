@@ -80,7 +80,21 @@ jobs:
       - name: Install Playwright
         run: npx playwright install --with-deps chromium
 
+      - name: Download the release artifact
+        if: github.event_name == 'push'
+        uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: .pages-ci
+      - name: Unpack the release for browser tests
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p .pages-ci/drafter
+          tar -xf .pages-ci/artifact.tar -C .pages-ci/drafter
+          rm .pages-ci/artifact.tar
       - name: E2E tests
+        env:
+          TEST_PAGES_ARTIFACT: ${{ github.event_name == 'push' && '1' || '0' }}
         run: npx playwright test
 
       - name: Upload test results

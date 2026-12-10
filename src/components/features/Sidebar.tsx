@@ -9,9 +9,10 @@ import { ProjectSelector } from '../selectors/ProjectSelector';
 import { StructuredMemory } from '../panels/StructuredMemory';
 import { CloudSync } from '../panels/CloudSync';
 import { TeamFeatures } from './TeamFeatures';
-import { ErrorBoundary, RateLimitBar, SaveIndicator } from '../ui';
+import { ErrorBoundary, SaveIndicator } from '../ui';
 import { SECURITY_CONFIG } from '../../config';
 import { LIMITS } from '../../lib/constants';
+import { useAppStore } from '../../store/useAppStore';
 import { t } from '../../lib/i18n';
 import type { Project } from '../../types';
 import type { MemoryEntry } from '../../types/memory';
@@ -21,10 +22,9 @@ interface SidebarProps {
   selectedProject: number | null;
   onSelectProject: (id: number | null) => void;
   onCreateProject: (name: string) => Promise<boolean>;
-  onDeleteProject: (id: number) => void;
+  onDeleteProject: (id: number) => Promise<boolean>;
   onSaveMemory: (memory: string) => void;
   currentMemory: string;
-  rateLimitInfo: { remaining: number; resetIn: number };
   apiKeyValid: boolean;
   onSetApiKey: () => void;
   isOnline: boolean;
@@ -48,7 +48,6 @@ export const Sidebar = memo(function Sidebar({
   onDeleteProject,
   onSaveMemory,
   currentMemory,
-  rateLimitInfo,
   apiKeyValid,
   onSetApiKey,
   isOnline,
@@ -74,12 +73,11 @@ export const Sidebar = memo(function Sidebar({
 
   const currentProj = projects.find(p => p.id === selectedProject);
 
-  const handleDeleteProject = (id: number) => {
+  const handleDeleteProject = async (id: number) => {
     if (deleteConfirmId === id) {
       if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
-      onDeleteProject(id);
-      if (selectedProject === id) onSelectProject(null);
       setDeleteConfirmId(null);
+      if (await onDeleteProject(id) && useAppStore.getState().selectedProject === id) onSelectProject(null);
     } else {
       setDeleteConfirmId(id);
       if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
@@ -163,8 +161,6 @@ export const Sidebar = memo(function Sidebar({
           onImportFromTeam={onImportProject}
         />
       </ErrorBoundary>
-
-      <RateLimitBar remaining={rateLimitInfo.remaining} />
 
       {isDbReady && selectedProject && !saveFailed && (
         <SaveIndicator saving={saving} />

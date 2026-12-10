@@ -13,3 +13,6 @@ playwright-report/
 blob-report/
 .playwright/
 e2e-results.txt
+
+# Unpacked release artifact for CI browser tests
+.pages-ci/

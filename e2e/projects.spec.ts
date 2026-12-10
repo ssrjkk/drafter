@@ -1,54 +1,30 @@
-import { test, expect, unlockApp } from './setup';
+import { test, expect } from './setup';
+import type { Page } from '@playwright/test';
+
+async function createProject(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Create new project', exact: true }).click();
+  const nameInput = page.getByRole('textbox', { name: /^project name(?:\.\.\.)?$/i });
+  await nameInput.fill(name);
+  await nameInput.press('Enter');
+  const card = page.getByRole('button', { name: 'Select project ' + name, exact: true });
+  await expect(card).toBeVisible();
+  return card;
+}
 
 test.describe('Project management', () => {
-  test('create a new project', async ({ page }) => {
-    await page.goto('/');
-    await unlockApp(page);
-
-    const newBtn = page.locator('button', { hasText: /new/i }).first();
-    await expect(newBtn).toBeVisible({ timeout: 5000 });
-
-    await newBtn.click();
-
-    const nameInput = page.locator('input[placeholder*="project" i], input[placeholder*="name" i]').first();
-    await expect(nameInput).toBeVisible({ timeout: 3000 });
-
-    await nameInput.fill('E2E Test Project');
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(500);
-    const projectCard = page.locator('[role="button"][aria-label^="Select project"]', { hasText: 'E2E Test Project' });
-    await expect(projectCard).toBeVisible();
+  test('create a new project', async ({ unlockedPage: page }) => {
+    await createProject(page, 'E2E Test Project');
+    await expect(page.getByRole('textbox', { name: 'Project memory notes', exact: true })).toBeVisible();
   });
 
-  test('select an existing project', async ({ page }) => {
-    await page.goto('/');
-    await unlockApp(page);
-
-    const newBtn = page.locator('button', { hasText: /new/i }).first();
-    await expect(newBtn).toBeVisible({ timeout: 5000 });
-    await newBtn.click();
-
-    const nameInput = page.locator('input[placeholder*="project" i], input[placeholder*="name" i]').first();
-    await expect(nameInput).toBeVisible({ timeout: 3000 });
-    await nameInput.fill('Existing Project');
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(500);
-
-    const projectCard = page.locator('[role="button"][aria-label^="Select project"]').first();
-    await expect(projectCard).toBeVisible({ timeout: 5000 });
-
-    await projectCard.click();
-    await page.waitForTimeout(500);
-
-    const projectMemory = page.getByRole('textbox', { name: 'Project memory notes', exact: true });
-    await expect(projectMemory).toBeVisible({ timeout: 5000 });
+  test('can select an existing project after a reload', async ({ unlockedPage: page }) => {
+    const card = await createProject(page, 'Existing Project');
+    await page.reload();
+    await card.click();
+    await expect(page.getByRole('textbox', { name: 'Project memory notes', exact: true })).toBeVisible();
   });
 
-  test('shows API key button when not configured', async ({ page }) => {
-    await page.goto('/');
-    await unlockApp(page);
-
-    const apiKeyBtn = page.locator('button', { hasText: /api key|set api/i }).first();
-    await expect(apiKeyBtn).toBeVisible({ timeout: 5000 });
+  test('shows API key button when not configured', async ({ unlockedPage: page }) => {
+    await expect(page.getByRole('button', { name: 'AI API key is required', exact: true })).toBeVisible();
   });
 });

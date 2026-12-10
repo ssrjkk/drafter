@@ -1,63 +1,34 @@
 import { test, expect, unlockApp } from './setup';
 
 test.describe('Full QA workflow', () => {
-  test('complete flow: create project → select task → view chat', async ({ page }) => {
-    await page.goto('/');
-    await unlockApp(page);
-    await page.waitForTimeout(1500);
+  test('complete flow: create project → select task → view chat', async ({ unlockedPage: page }) => {
+    await page.getByRole('button', { name: 'Create new project', exact: true }).click();
+    const name = page.getByRole('textbox', { name: /^project name(?:\.\.\.)?$/i });
+    await name.fill('E2E Workflow Project');
+    await name.press('Enter');
+    await expect(page.getByRole('button', { name: 'Select project E2E Workflow Project', exact: true })).toBeVisible();
 
-    const newBtn = page.locator('button', { hasText: /new|create|add/i }).first();
-    await expect(newBtn).toBeVisible({ timeout: 5000 });
-    await newBtn.click();
-
-    const nameInput = page.locator('input[placeholder*="project" i], input[placeholder*="name" i], input[aria-label*="project" i]').first();
-    await expect(nameInput).toBeVisible({ timeout: 3000 });
-    await nameInput.fill('E2E Workflow Project');
-    await page.keyboard.press('Enter');
-    await page.waitForTimeout(500);
-
-    const projectCard = page.locator('[role="button"][aria-label^="Select project"]', { hasText: 'E2E Workflow Project' });
-    await expect(projectCard).toBeVisible({ timeout: 5000 });
-
-    const reviewTab = page.locator('button', { hasText: /review/i }).first();
-    await expect(reviewTab).toBeVisible({ timeout: 3000 });
-    await reviewTab.click();
-    await page.waitForTimeout(300);
-
-    const taskCard = page.getByRole('button', { name: 'Select task Bug Report', exact: true });
-    await expect(taskCard).toBeVisible({ timeout: 3000 });
-    await taskCard.click();
-    await page.waitForTimeout(500);
-
-    const chatArea = page.getByRole('textbox', { name: 'Task description input', exact: true });
-    await expect(chatArea).toBeVisible({ timeout: 5000 });
+    await page.getByRole('button', { name: 'Select task Bug Report', exact: true }).click();
+    const input = page.getByRole('textbox', { name: 'Task description input', exact: true });
+    await input.fill('The delivery date remains unchanged.');
+    await expect(input).toHaveValue('The delivery date remains unchanged.');
+    await expect(page.getByText('Working copy saved in this browser', { exact: true })).toBeVisible();
   });
 
-  test('keyboard shortcuts work', async ({ page }) => {
-    await page.goto('/');
-    await unlockApp(page);
-    await page.waitForTimeout(1000);
-
+  test('keyboard shortcuts open and dismiss the command palette', async ({ unlockedPage: page }) => {
+    await page.keyboard.press('Control+k');
+    const palette = page.getByRole('dialog', { name: /command palette/i });
+    await expect(palette).toBeVisible();
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(200);
-
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    const focused = page.locator(':focus');
-    await expect(focused).toBeVisible({ timeout: 3000 });
+    await expect(palette).toBeHidden();
   });
 
   test('no JavaScript errors on page load', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', err => errors.push(err.message));
-
     await page.goto('/');
     await unlockApp(page);
-    await page.waitForTimeout(2000);
-
-    const criticalErrors = errors.filter(
-      e => !e.includes('WebAssembly') && !e.includes('sql') && !e.includes('wasm'),
-    );
-    expect(criticalErrors).toHaveLength(0);
+    await expect(page.getByRole('button', { name: 'Select task Bug Report', exact: true })).toBeVisible();
+    expect(errors).toHaveLength(0);
   });
 });

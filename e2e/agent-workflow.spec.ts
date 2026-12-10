@@ -78,8 +78,7 @@ test.describe('Sidebar features', () => {
     await unlockApp(page);
     await waitForAppReady(page);
 
-    const status = page.locator('text=/api connected|api key/i').first();
-    await expect(status).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('button', { name: 'AI API key is required', exact: true })).toBeVisible();
   });
 
   test('shows memory section when project selected', async ({ page }) => {
@@ -96,15 +95,18 @@ test.describe('Sidebar features', () => {
     }
   });
 
-  test('shows rate limit bar', async ({ page }) => {
+  test('keeps the optional guide off the first-run path', async ({ page }) => {
     await page.goto('/');
     await unlockApp(page);
-    await waitForAppReady(page);
-
-    const rateLimit = page.locator('[role="progressbar"], text=/remaining|rate/i').first();
-    if (await rateLimit.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await expect(rateLimit).toBeVisible();
-    }
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Quick guide', exact: true }).click();
+    const guide = page.getByRole('dialog');
+    await expect(guide).toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    await expect(guide.getByRole('button').last()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(guide).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Quick guide', exact: true })).toBeFocused();
   });
 });
 

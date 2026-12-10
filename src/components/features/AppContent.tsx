@@ -7,10 +7,10 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { MainContent } from './MainContent';
-import { Onboarding, hasSeenOnboarding } from '../modals/Onboarding';
+import { Onboarding } from '../modals/Onboarding';
 import { useToast } from '../ui';
 import { t } from '../../lib/i18n';
-import { subscribeToDraftStorage, workspaceKey } from '../../lib/workspaceDrafts';
+import { deleteProjectWorkspaces, subscribeToDraftStorage, workspaceKey } from '../../lib/workspaceDrafts';
 import { MainLayout } from '../layout/MainLayout';
 import { useTheme, useKeyboardShortcuts } from '../../hooks';
 import { useDatabase } from '../../hooks/useDatabase';
@@ -21,7 +21,6 @@ import { useCodebase } from '../../hooks/useCodebase';
 import { useMemoryEntries } from '../../hooks/useMemoryEntries';
 import { copyToClipboard } from '../../lib';
 import { SECURITY_CONFIG } from '../../config';
-import { useClaudeApi } from '../../presentation';
 import { useAppStore } from '../../store/useAppStore';
 
 type UseDatabaseReturn = ReturnType<typeof useDatabase>;
@@ -48,6 +47,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   const context = useAppStore((s) => s.context);
   const setContext = useAppStore((s) => s.setContext);
   const isLoading = useAppStore((s) => s.isLoading);
+  const runWorkspaceKey = useAppStore((s) => s.runWorkspaceKey);
   const error = useAppStore((s) => s.error);
   const sessions = useAppStore((s) => s.sessions);
   const agentSteps = useAppStore((s) => s.agentSteps);
@@ -57,9 +57,10 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   const { toggleTheme } = useTheme();
   const isOnline = useOnlineStatus();
   const [contextError, setContextError] = useState<string | null>(null);
-  const [showOnboarding, setShowOnboarding] = useState(() => !hasSeenOnboarding());
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const handleCopy = useCallback(async () => {
-    if (!output || useAppStore.getState().isLoading) return;
+    const current = useAppStore.getState();
+    if (!output || (current.isLoading && current.runWorkspaceKey === workspaceKey(current.selectedProject, current.selectedTask))) return;
     const copied = await copyToClipboard(output);
     addToast(t(copied ? 'common.copied' : 'chat.copyFailed'), copied ? 'success' : 'error');
   }, [addToast, output]);
@@ -100,7 +101,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
     handleImportProject,
   } = useMemoryEntries(selectedProject, db);
 
-  const { rateLimitInfo } = useClaudeApi();
+  const loadingHere = isLoading && runWorkspaceKey === workspaceKey(selectedProject, selectedTask);
   useEffect(() => setContextError(null), [selectedProject, selectedTask]);
 
   const handleExecuteRef = useRef<(() => Promise<void>) | null>(null);
@@ -160,10 +161,13 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       selectedProject={selectedProject}
       onSelectProject={setSelectedProject}
       onCreateProject={handleCreateProject}
-      onDeleteProject={db.deleteProject}
+      onDeleteProject={async (id) => {
+        const deleted = await db.deleteProject(id);
+        if (deleted && !deleteProjectWorkspaces(id)) addToast(t('chat.draftCleanupFailed'), 'error');
+        return deleted;
+      }}
       onSaveMemory={handleSaveMemory}
       currentMemory={currentMemory}
-      rateLimitInfo={rateLimitInfo}
       apiKeyValid={apiKeyValid}
       onSetApiKey={() => setShowApiKeyInput(true)}
       isOnline={isOnline}
@@ -190,7 +194,8 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       outputSource={outputSource}
       draftSaveStatus={draftSaveStatus}
       projectId={selectedProject}
-      loading={isLoading}
+      loading={loadingHere}
+      busyElsewhere={isLoading && !loadingHere}
       error={error || db.error}
       maxContextLength={SECURITY_CONFIG.maxContextLength}
       apiKeyValid={apiKeyValid}
@@ -221,6 +226,11 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
 
   return (
     <>
+      <div className="mb-1.5 flex justify-end">
+        <button type="button" onClick={() => setShowOnboarding(true)} className="px-2 py-1 text-xs text-gray-600 hover:underline dark:text-gray-400">
+          {t('chat.quickGuide')}
+        </button>
+      </div>
       <MainLayout sidebar={sidebar} main={main} />
       {showOnboarding && (
         <Onboarding onComplete={() => setShowOnboarding(false)} />

@@ -26,7 +26,7 @@ describe('versioned portable backups', () => {
     expect(decoded.project).toEqual({ name: 'Delivery', description: '', memory: 'Hours' });
     expect(decoded.tasks[0]).toEqual({ ...task, ref: 1 });
     expect(decoded.memoryEntries[0]).toEqual({ category: 'custom', key: 'scope', value: 'city', confidence: 0.7, task_ref: 1 });
-    expect(parseProjectBackup(output).tasks[0].output).toBe('Результат');
+    expect(parseProjectBackup(output).tasks[0]?.output).toBe('Результат');
   });
 
   it('retains compatibility with unversioned project copies', () => {
