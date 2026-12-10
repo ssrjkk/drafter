@@ -4,62 +4,37 @@
  * @author ssrjkk
  */
 
-import { useMemo, useEffect, memo } from 'react';
+import { useMemo, memo } from 'react';
 import { ContextPresets } from '../panels/ContextPresets';
 import { ProviderModelSelector } from '../selectors/ProviderModelSelector';
-import { useHistory } from '../../hooks/useHistory';
 import { t } from '../../lib/i18n';
 
 interface ChatHeaderProps {
   context: string;
   onContextChange: (value: string) => void;
   maxContextLength: number;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
 }
 
-export const ChatHeader = memo(function ChatHeader({ context, onContextChange, maxContextLength }: ChatHeaderProps) {
-  const { state: historyState, setState: setHistoryState, canUndo, canRedo, undo, redo } = useHistory(context);
-  const { present } = historyState;
-
-  // Keep the undo/redo stack in step when the context is replaced from the
-  // outside (preset selection, loading a session) instead of by typing.
-  useEffect(() => {
-    if (context !== present) {
-      setHistoryState(context, true);
-    }
-  }, [context, present, setHistoryState]);
-
-  const handleContextChange = (value: string) => {
-    setHistoryState(value);
-    onContextChange(value);
-  };
-
-  const handleUndo = () => {
-    const previous = historyState.past[historyState.past.length - 1];
-    if (previous === undefined) return;
-    undo();
-    onContextChange(previous);
-  };
-
-  const handleRedo = () => {
-    const next = historyState.future[0];
-    if (next === undefined) return;
-    redo();
-    onContextChange(next);
-  };
-
+export const ChatHeader = memo(function ChatHeader({
+  context, onContextChange, maxContextLength, canUndo, canRedo, onUndo, onRedo,
+}: ChatHeaderProps) {
   const wordCount = useMemo(() => context.trim().split(/\s+/).filter(Boolean).length, [context]);
   const charCount = context.length;
 
   return (
-    <div className="flex items-center justify-between mb-4">
-      <div className="flex items-center gap-3">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
         <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('chat.taskDescription')}</h3>
-        <ContextPresets onSelect={handleContextChange} currentContext={context} />
+        <ContextPresets onSelect={onContextChange} currentContext={context} />
         <ProviderModelSelector />
       </div>
       <div className="flex items-center gap-2">
         <button
-          onClick={handleUndo}
+          onClick={onUndo}
           disabled={!canUndo}
           className={`p-1.5 rounded-lg transition-colors ${
             canUndo
@@ -72,7 +47,7 @@ export const ChatHeader = memo(function ChatHeader({ context, onContextChange, m
           ↶
         </button>
         <button
-          onClick={handleRedo}
+          onClick={onRedo}
           disabled={!canRedo}
           className={`p-1.5 rounded-lg transition-colors ${
             canRedo

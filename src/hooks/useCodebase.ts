@@ -20,6 +20,7 @@ export function useCodebase() {
   const handleDisconnect = useCallback(() => {
     setCodebaseProvider(null);
     setCodebaseLoaded(false);
+    useAppStore.getState().setMode('prompt');
   }, [setCodebaseLoaded]);
 
   return {

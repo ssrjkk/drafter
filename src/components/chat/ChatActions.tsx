@@ -7,10 +7,6 @@
 import { RippleButton } from '../ui';
 import { t } from '../../lib/i18n';
 
-function LoadingIndicator() {
-  return <span className="inline-block min-w-12">...</span>;
-}
-
 interface ChatActionsProps {
   loading: boolean;
   canExecute: boolean;
@@ -40,18 +36,18 @@ export function ChatActions({
             <span className="flex items-center justify-center gap-3">
               <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               <span className="flex items-center">
-                {t('chat.generatingButton')}<LoadingIndicator />
+                {t('chat.generatingButton')}
               </span>
             </span>
           ) : (
             <span className="flex items-center justify-center gap-2">
-              🚀 {t('chat.execute')}
+              {t('chat.execute')}
             </span>
           )}
         </RippleButton>
         {(hasOutput || loading) && (
           <RippleButton onClick={onReset} variant="secondary">
-            ↺ {t('chat.reset')}
+            {t('chat.reset')}
           </RippleButton>
         )}
       </div>

@@ -70,6 +70,7 @@ export function useExecution(
     if (activeRun.current) return;
     const s = useAppStore.getState();
     if (!s.selectedTask || !s.apiKey) return;
+    if (s.selectedTask === 'screenshot_analysis' ? !s.screenshotBase64 : !s.context.trim()) return;
     if (s.mode === 'agent' && !codebaseProvider) return;
 
     const context = s.context.slice(0, SECURITY_CONFIG.maxContextLength);

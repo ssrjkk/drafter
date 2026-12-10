@@ -27,11 +27,11 @@ export const ProviderModelSelector = memo(function ProviderModelSelector() {
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
       <select
         value={provider}
         onChange={(e) => handleProviderChange(e.target.value as AiProvider)}
-        className="text-sm bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-3 py-1.5 text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 focus:border-purple-500 transition-colors"
+        className="min-w-0 max-w-full text-sm bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-3 py-1.5 text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 focus:border-purple-500 transition-colors"
         aria-label={t('provider.provider')}
       >
         {providers.map((p) => (
@@ -43,7 +43,7 @@ export const ProviderModelSelector = memo(function ProviderModelSelector() {
       <select
         value={model}
         onChange={(e) => setModel(e.target.value)}
-        className="text-sm bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-3 py-1.5 text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 focus:border-purple-500 transition-colors"
+        className="min-w-0 max-w-full text-sm bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg px-3 py-1.5 text-gray-900 dark:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 focus:border-purple-500 transition-colors"
         aria-label={t('provider.model')}
       >
         {models.map((m) => (

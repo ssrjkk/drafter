@@ -19,6 +19,13 @@ for (const [device, viewport] of [
       await expect(page.getByRole('heading', { name: 'Test Plan', exact: true })).toBeVisible();
       await expect(search).toHaveCount(0);
       await expect(editor).toBeVisible();
+      for (const name of ['Provider', 'Model']) {
+        const select = page.getByRole('combobox', { name, exact: true });
+        await expect(select).toBeVisible();
+        const bounds = await select.boundingBox();
+        expect(bounds!.x).toBeGreaterThanOrEqual(0);
+        expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width);
+      }
       const change = page.getByRole('button', { name: 'Change task', exact: true });
       await expect(change).toBeFocused();
       await expect(change).toHaveAttribute('aria-expanded', 'false');

@@ -10,7 +10,6 @@ import { MasterPasswordModal } from './components/modals/MasterPasswordModal';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { SkeletonCard } from './components/ui/Skeleton';
 import { ToastProvider, useToast } from './components/ui/Toast';
-import { FadeIn } from './components/ui/Transitions';
 import { useDatabase } from './hooks/useDatabase';
 import { useAppLifecycle } from './hooks/useAppLifecycle';
 import { loadApiKey } from './lib';
@@ -19,7 +18,7 @@ import { keyManager } from './lib/keyManagement';
 import { sanitizeErrorForDisplay } from './lib/utils';
 import { UseCasesProvider } from './presentation';
 import { useAppStore } from './store/useAppStore';
-import { APP_NAME, APP_HEADER_SUBTITLE, APP_HEADER_BYLINE, APP_FOOTER } from './lib/constants';
+import { APP_NAME, APP_FOOTER } from './lib/constants';
 import { t } from './lib/i18n';
 import { LazySuspense } from './components/features/LazyComponents';
 
@@ -27,10 +26,9 @@ const ApiKeyModal = lazy(() => import('./components/modals/ApiKeyModal').then(m 
 const CommandPalette = lazy(() => import('./components/ui/CommandPalette').then(m => ({ default: m.CommandPalette })));
 const KeyboardShortcutsModal = lazy(() => import('./components/ui/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal })));
 
-function GradientWrapper({ children }: { children: ReactNode }) {
+function WorkspaceFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-stone-100 dark:bg-stone-950 transition-colors duration-300">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-teal-100/30 via-transparent to-transparent dark:from-teal-900/15 dark:via-transparent dark:to-transparent" />
+    <div className="min-h-screen bg-(--workspace-background)">
       {children}
     </div>
   );
@@ -112,24 +110,23 @@ function AppInner() {
 
   if (!keyReady) {
     return (
-      <GradientWrapper>
+      <WorkspaceFrame>
         <MasterPasswordModal onSuccess={handleMasterPasswordSuccess} />
-      </GradientWrapper>
+      </WorkspaceFrame>
     );
   }
 
   return (
     <>
-    <GradientWrapper>
+    <WorkspaceFrame>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 py-8">
-        <FadeIn delay={0} className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold text-stone-800 dark:text-teal-100 bg-clip-text text-transparent mb-2">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pt-5 pb-8 sm:px-6">
+        <header className="mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-(--workspace-border) pb-4">
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">
             {APP_NAME}
           </h1>
-          <p className="text-gray-600 dark:text-gray-400">{APP_HEADER_SUBTITLE}</p>
-          <p className="text-gray-500 dark:text-gray-600 text-xs mt-1">{APP_HEADER_BYLINE}</p>
-        </FadeIn>
+          <p className="text-sm text-gray-600 dark:text-gray-400">QA workspace</p>
+        </header>
 
         {db.error ? (
           <div className="text-center py-20" role="alert" aria-live="assertive">
@@ -160,10 +157,10 @@ function AppInner() {
           </div>
         )}
       </div>
-      <footer className="relative z-10 text-center pb-8 text-xs text-gray-600">
+      <footer className="relative z-10 text-center pb-8 text-xs text-gray-600 dark:text-gray-400">
         {APP_FOOTER}
       </footer>
-    </GradientWrapper>
+    </WorkspaceFrame>
     {showApiKeyInput && (
       <LazySuspense>
         <ApiKeyModal onClose={() => setShowApiKeyInput(false)} />

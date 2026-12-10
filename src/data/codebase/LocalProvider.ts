@@ -30,7 +30,6 @@ export class LocalProvider implements CodebaseProvider {
   }
 
   async loadFromDataTransfer(items: DataTransferItemList): Promise<void> {
-    this.files.clear();
     const entries: FileSystemEntry[] = [];
 
     for (let i = 0; i < items.length; i++) {
@@ -39,6 +38,11 @@ export class LocalProvider implements CodebaseProvider {
       if (entry) entries.push(entry);
     }
 
+    return this.loadFromEntries(entries);
+  }
+
+  async loadFromEntries(entries: readonly FileSystemEntry[]): Promise<void> {
+    this.files.clear();
     await Promise.all(entries.map(entry => this.walkEntry(entry, '')));
     this._isReady = true;
   }

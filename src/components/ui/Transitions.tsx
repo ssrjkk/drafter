@@ -99,50 +99,17 @@ interface CollapseProps {
 
 export function Collapse({ show, children, className = '', duration = 250 }: CollapseProps) {
   const reducedMotion = useReducedMotion();
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number | undefined>(show ? undefined : 0);
-  const [overflow, setOverflow] = useState<CSSProperties['overflow']>(show ? undefined : 'hidden');
-
-  useEffect(() => {
-    if (!contentRef.current) return;
-    if (reducedMotion) {
-      setHeight(undefined);
-      setOverflow(undefined);
-      return;
-    }
-    if (show) {
-      const el = contentRef.current;
-      setOverflow('hidden');
-      setHeight(el.scrollHeight);
-      const timer = setTimeout(() => {
-        setHeight(undefined);
-        setOverflow(undefined);
-      }, duration);
-      return () => clearTimeout(timer);
-    } else {
-      const el = contentRef.current;
-      setHeight(el.scrollHeight);
-      requestAnimationFrame(() => {
-        setHeight(0);
-      });
-    }
-  }, [show, duration, reducedMotion]);
-
-  const transitionStyle = reducedMotion
-    ? undefined
-    : `height ${duration}ms ease-out`;
-
   return (
     <div
-      ref={contentRef}
-      className={className}
+      className={`grid ${className}`}
+      aria-hidden={!show}
+      inert={!show}
       style={{
-        height: height !== undefined ? `${height}px` : 'auto',
-        overflow,
-        transition: transitionStyle,
+        gridTemplateRows: show ? '1fr' : '0fr',
+        transition: reducedMotion ? undefined : `grid-template-rows ${duration}ms ease-out`,
       }}
     >
-      {children}
+      <div className="min-h-0 overflow-hidden">{children}</div>
     </div>
   );
 }

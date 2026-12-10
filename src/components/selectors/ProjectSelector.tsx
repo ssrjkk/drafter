@@ -81,7 +81,7 @@ export function ProjectSelector({
     <>
       <GlassCard className="p-4">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-sm text-gray-300">{t('project.select')}</h2>
+          <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('project.select')}</h2>
           <RippleButton onClick={() => setShowNew(!showNew)} variant="secondary" className="!px-3 !py-1.5 !text-xs" aria-expanded={showNew} aria-label="Create new project">
             + New
           </RippleButton>
@@ -184,7 +184,7 @@ export function ProjectSelector({
         >
           <GlassCard className="p-4">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-sm text-gray-300">📝 {t('memory.addEntry')}</h3>
+              <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">📝 {t('memory.addEntry')}</h3>
               <RippleButton onClick={() => onSaveMemory(localMemory)} variant="secondary" className="!px-2 !py-1 !text-xs">
                 {t('common.save')}
               </RippleButton>

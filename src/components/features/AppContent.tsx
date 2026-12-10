@@ -32,7 +32,6 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   const setError = useAppStore((s) => s.setError);
   const setApiKeyValid = useAppStore((s) => s.setApiKeyValid);
   const apiKey = useAppStore((s) => s.apiKey);
-  const showApiKeyInput = useAppStore((s) => s.showApiKeyInput);
   const setShowApiKeyInput = useAppStore((s) => s.setShowApiKeyInput);
   const setSelectedProject = useAppStore((s) => s.setSelectedProject);
   const currentMemory = useAppStore((s) => s.currentMemory);
@@ -40,6 +39,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   const memoryEntries = useAppStore((s) => s.memoryEntries);
   const selectedTask = useAppStore((s) => s.selectedTask);
   const setSelectedTask = useAppStore((s) => s.setSelectedTask);
+  const screenshotBase64 = useAppStore((s) => s.screenshotBase64);
   const setScreenshotBase64 = useAppStore((s) => s.setScreenshotBase64);
   const context = useAppStore((s) => s.context);
   const setContext = useAppStore((s) => s.setContext);
@@ -117,10 +117,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   useEffect(() => {
     const validation = validateApiKey(apiKey);
     setApiKeyValid(validation.valid);
-    if (!validation.valid && validation.error && !showApiKeyInput) {
-      setError(validation.error);
-    }
-  }, [apiKey, showApiKeyInput, setApiKeyValid, setError]);
+  }, [apiKey, setApiKeyValid]);
 
   useEffect(() => {
     handleExecuteRef.current = handleExecute;
@@ -193,6 +190,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       codebaseProvider={codebaseProvider}
       onCodebaseConnect={handleConnect}
       onCodebaseDisconnect={handleDisconnect}
+      screenshotBase64={screenshotBase64}
       onScreenshotChange={setScreenshotBase64}
     />
   );

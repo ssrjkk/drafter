@@ -36,15 +36,28 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+  const operation = useRef({ revision: 0 });
   const dropRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const zipParserRef = useRef<Awaited<typeof import('../../lib/workers/zipParser')>['zipParser'] | null>(null);
 
   useEffect(() => {
+    const lifetime = operation.current;
     return () => {
+      lifetime.revision++;
       zipParserRef.current?.terminate();
     };
   }, []);
+
+  const cancelConnect = () => {
+    operation.current.revision++;
+    zipParserRef.current?.terminate();
+    zipParserRef.current = null;
+    setMode('idle');
+    setIsLoading(false);
+    setError(null);
+    setIsDragOver(false);
+  };
 
   const handleGithubConnect = useCallback(async () => {
     const parsed = parseGitHubUrl(githubUrl);
@@ -53,6 +66,7 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
       return;
     }
 
+    const request = ++operation.current.revision;
     setIsLoading(true);
     setError(null);
 
@@ -60,21 +74,29 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
       const { GitHubProvider } = await import('../../data/codebase/GitHubProvider');
       const gh = new GitHubProvider(parsed.owner, parsed.repo, githubBranch);
       const tree = await gh.listTree('');
+      if (request !== operation.current.revision) return;
       if (tree.length === 0) {
         setError(t('codebase.repoNotFound'));
-        setIsLoading(false);
         return;
       }
+      setMode('idle');
       onConnect(gh);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('codebase.connectFailed'));
+      if (request === operation.current.revision) setError(err instanceof Error ? err.message : t('codebase.connectFailed'));
     } finally {
-      setIsLoading(false);
+      if (request === operation.current.revision) setIsLoading(false);
     }
   }, [githubUrl, githubBranch, onConnect]);
 
   const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault();
+    setIsDragOver(false);
+    // The browser clears the drag data store once dispatch completes.
+    const entries = Array.from(e.dataTransfer.items).flatMap(item => {
+      const entry = item.webkitGetAsEntry?.();
+      return entry ? [entry] : [];
+    });
+    const request = ++operation.current.revision;
     setIsLoading(true);
     setError(null);
 
@@ -82,33 +104,36 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
       const { LocalProvider } = await import('../../data/codebase/LocalProvider');
       const lp = new LocalProvider('Local Project');
 
-      const items = e.dataTransfer.items;
-      if (items && items.length > 0) {
-        await lp.loadFromDataTransfer(items);
-      }
+      await lp.loadFromEntries(entries);
+      if (request !== operation.current.revision) return;
 
-      if (lp.isReady) {
+      if ((await lp.listTree('')).length > 0) {
+        if (request !== operation.current.revision) return;
+        setMode('idle');
         onConnect(lp);
       } else {
         setError(t('codebase.readFilesFailed'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('codebase.loadFilesFailed'));
+      if (request === operation.current.revision) setError(err instanceof Error ? err.message : t('codebase.loadFilesFailed'));
     } finally {
-      setIsLoading(false);
+      if (request === operation.current.revision) setIsLoading(false);
     }
   }, [onConnect]);
 
   const handleZipUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
     if (!file) return;
 
+    const request = ++operation.current.revision;
     setIsLoading(true);
     setError(null);
 
     try {
       const buffer = await file.arrayBuffer();
       const mod = await import('../../lib/workers/zipParser');
+      if (request !== operation.current.revision) return;
       zipParserRef.current = mod.zipParser;
       const result = await mod.zipParser.parse(buffer, file.name);
 
@@ -116,16 +141,19 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
       const lp = new LocalProvider(file.name.replace(/\.zip$/, ''));
       await lp.loadFromFiles(result.files);
 
-      if (lp.isReady) {
+      if (request !== operation.current.revision) return;
+      const files = await lp.listTree('');
+      if (request !== operation.current.revision) return;
+      if (files.length > 0) {
+        setMode('idle');
         onConnect(lp);
       } else {
         setError(t('codebase.readZipFailed'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('codebase.loadZipFailed'));
+      if (request === operation.current.revision) setError(err instanceof Error ? err.message : t('codebase.loadZipFailed'));
     } finally {
-      setIsLoading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (request === operation.current.revision) setIsLoading(false);
     }
   }, [onConnect]);
 
@@ -202,7 +230,7 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
               {isLoading ? t('codebase.connecting') : t('codebase.connect')}
             </RippleButton>
             <RippleButton
-              onClick={() => setMode('idle')}
+              onClick={cancelConnect}
               variant="secondary"
               className="!px-3 !py-1.5 !text-xs"
             >
@@ -250,7 +278,7 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
             )}
           </div>
           <RippleButton
-            onClick={() => setMode('idle')}
+            onClick={cancelConnect}
             variant="secondary"
             className="!px-3 !py-1.5 !text-xs w-full"
           >

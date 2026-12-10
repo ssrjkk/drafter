@@ -41,6 +41,7 @@ interface MainContentProps {
   codebaseProvider?: CodebaseProvider | null;
   onCodebaseConnect?: (provider: CodebaseProvider) => void;
   onCodebaseDisconnect?: () => void;
+  screenshotBase64: string | null;
   onScreenshotChange: (base64: string | null) => void;
 }
 
@@ -70,6 +71,7 @@ export const MainContent = memo(function MainContent({
   codebaseProvider,
   onCodebaseConnect,
   onCodebaseDisconnect,
+  screenshotBase64,
   onScreenshotChange,
 }: MainContentProps) {
   const [activeTab, setActiveTab] = useState<TabType>('new');
@@ -97,7 +99,10 @@ export const MainContent = memo(function MainContent({
   };
 
   const selectTask = (id: string) => {
-    if (screenshot && id !== selectedTask) onScreenshotChange(null);
+    if (id !== selectedTask) {
+      onContextError(null);
+      if (screenshot) onScreenshotChange(null);
+    }
     if (id === 'screenshot_analysis' && agentMode) onModeChange?.('prompt');
     pendingFocus.current = 'summary';
     onSelectTask(id);
@@ -114,8 +119,8 @@ export const MainContent = memo(function MainContent({
   };
 
   const mainTabs = [
-    { id: 'new', label: 'New', icon: '✨' },
-    { id: 'history', label: 'History', icon: '📜', badge: sessions.length > 0 ? sessions.length : undefined },
+    { id: 'new', label: 'New' },
+    { id: 'history', label: 'History', badge: sessions.length > 0 ? sessions.length : undefined },
   ];
 
   const modeTabs = [
@@ -176,11 +181,8 @@ export const MainContent = memo(function MainContent({
           {screenshot && (
             <LazySuspense>
               <LazyScreenshotUploader
-                context={context}
-                onContextChange={onContextChange}
-                maxContextLength={maxContextLength}
+                screenshotBase64={screenshotBase64}
                 onError={onContextError}
-                error={error}
                 onScreenshotChange={onScreenshotChange}
               />
             </LazySuspense>
@@ -204,6 +206,7 @@ export const MainContent = memo(function MainContent({
                 error={error}
                 maxContextLength={maxContextLength}
                 selectedTask={selectedTask}
+                hasScreenshot={!!screenshotBase64}
                 apiKeyValid={apiKeyValid}
                 onExecute={onExecute}
                 onReset={onReset}

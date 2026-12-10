@@ -16,14 +16,6 @@ interface TaskSelectorProps {
   searchRef?: RefObject<HTMLInputElement | null>;
 }
 
-const CATEGORY_ICONS: Record<TaskCategory, string> = {
-  all: '🎯',
-  generate: '⚡',
-  analyze: '📊',
-  review: '🔍',
-  setup: '🔧',
-};
-
 export function TaskSelector({ selectedTask, onSelect, searchRef }: TaskSelectorProps) {
   const [activeCategory, setActiveCategory] = useState<TaskCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -57,9 +49,13 @@ export function TaskSelector({ selectedTask, onSelect, searchRef }: TaskSelector
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label={t('task.searchLabel')}
-            className="w-full px-4 py-2 pl-10 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg text-sm text-gray-800 dark:text-gray-200 placeholder-gray-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 focus:border-indigo-500/50 focus:bg-gray-100 dark:focus:bg-white/10 transition-all"
+            className="w-full rounded-md border border-(--workspace-border) bg-(--workspace-background) px-3 py-2 pl-9 pr-9 text-sm text-gray-900 placeholder:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:text-gray-100 dark:placeholder:text-gray-400"
           />
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-600 dark:text-gray-400">
+            <circle cx="8.5" cy="8.5" r="5" />
+            <path d="m12.5 12.5 4 4" strokeLinecap="round" />
+          </svg>
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
@@ -71,18 +67,17 @@ export function TaskSelector({ selectedTask, onSelect, searchRef }: TaskSelector
           )}
         </div>
 
-        <div className="flex gap-1 p-1 bg-gray-100 dark:bg-white/5 rounded-lg overflow-x-auto">
+        <div className="flex gap-1 overflow-x-auto px-1 py-1">
           {TASK_CATEGORIES.map((category) => (
             <button
               key={category}
               onClick={() => setActiveCategory(category)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-all ${
+              className={`rounded-md border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                 activeCategory === category
-                  ? 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-200 dark:hover:bg-white/5'
+                  ? 'border-indigo-600/40 bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300'
+                  : 'border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-200'
               }`}
             >
-              <span>{CATEGORY_ICONS[category]}</span>
               <span>{categoryLabels[category]}</span>
             </button>
           ))}
@@ -129,21 +124,14 @@ function TaskCard({ task, isSelected, onClick }: TaskCardProps) {
       tabIndex={0}
       aria-label={t('task.selectTask', { label: task.label })}
       aria-pressed={isSelected}
-      className={`relative p-3 rounded-lg cursor-pointer transition-all duration-200 ${
-        isSelected 
-          ? 'bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/50' 
-          : 'bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/10'
+      className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${
+        isSelected
+          ? 'border-indigo-600 bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300'
+          : 'border-(--workspace-border) text-gray-800 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-white/5'
       }`}
     >
-      <div className="flex items-center gap-2">
-        <div
-          className="w-8 h-8 rounded-md flex items-center justify-center text-sm"
-          style={{ backgroundColor: `${task.color}20` }}
-        >
-          {task.icon}
-        </div>
-        <span className="font-medium text-xs truncate">{task.label}</span>
-      </div>
+      {isSelected && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-700 dark:bg-indigo-300" />}
+      <span className="min-w-0 break-words">{task.label}</span>
     </div>
   );
 }

@@ -17,15 +17,13 @@ describe('GlassCard', () => {
 
   it('has correct base styling', () => {
     const { container } = render(<GlassCard>Content</GlassCard>);
-    expect(container.firstChild).toHaveClass('backdrop-blur-xl');
-    expect(container.firstChild).toHaveClass('bg-white/80');
-    expect(container.firstChild).toHaveClass('border-gray-200');
+    expect(container.firstChild).toHaveClass('bg-(--workspace-surface)', 'border-(--workspace-border)');
+    expect(container.firstChild).not.toHaveClass('backdrop-blur-xl');
   });
 
   it('disables hover effect when hover prop is false', () => {
     const { container } = render(<GlassCard hover={false}>Content</GlassCard>);
-    const child = container.firstChild as HTMLElement;
-    expect(child.dataset.waapi).toBeUndefined();
+    expect(container.firstChild).not.toHaveClass('hover:border-gray-400');
   });
 });
 

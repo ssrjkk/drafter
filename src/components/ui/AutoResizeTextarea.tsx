@@ -9,6 +9,7 @@ import { useRef, useEffect, useId } from 'react';
 interface AutoResizeTextareaProps {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
   placeholder?: string;
   className?: string;
   maxLength?: number;
@@ -17,7 +18,8 @@ interface AutoResizeTextareaProps {
 
 export function AutoResizeTextarea({ 
   value, 
-  onChange, 
+  onChange,
+  onKeyDown,
   placeholder, 
   className = "", 
   maxLength,
@@ -41,6 +43,7 @@ export function AutoResizeTextarea({
         id={textareaId}
         value={value}
         onChange={onChange}
+        onKeyDown={onKeyDown}
         placeholder={placeholder}
         maxLength={maxLength}
         aria-label={ariaLabel}

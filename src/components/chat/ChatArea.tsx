@@ -5,7 +5,7 @@
  * @author ssrjkk
  */
 
-import { memo, useCallback, useState, RefObject } from 'react';
+import { memo, useCallback, useEffect, useState, RefObject } from 'react';
 import { GlassCard, AutoResizeTextarea } from '../ui';
 import { ChatHeader } from './ChatHeader';
 import { LazyExportPanel, LazyMetricsDashboard, LazySuspense } from '../features/LazyComponents';
@@ -13,6 +13,7 @@ import { ChatActions } from './ChatActions';
 import { ChatOutput } from './ChatOutput';
 import { t } from '../../lib/i18n';
 import type { AgentStep } from '../../data/agent/types';
+import { useHistory } from '../../hooks/useHistory';
 
 interface ChatAreaProps {
   context: string;
@@ -22,6 +23,7 @@ interface ChatAreaProps {
   error: string | null;
   maxContextLength: number;
   selectedTask: string | null;
+  hasScreenshot?: boolean;
   apiKeyValid: boolean;
   onExecute: () => void;
   onReset: () => void;
@@ -42,6 +44,7 @@ export const ChatArea = memo(function ChatArea({
   error,
   maxContextLength,
   selectedTask,
+  hasScreenshot = false,
   apiKeyValid,
   onExecute,
   onReset,
@@ -55,9 +58,31 @@ export const ChatArea = memo(function ChatArea({
   const [showMetrics, setShowMetrics] = useState(false);
   const handleShowExport = useCallback(() => setShowExportPanel(prev => !prev), []);
 
+  const { state: history, setState: setHistory, undo, redo, canUndo, canRedo } = useHistory(context);
+  useEffect(() => {
+    if (context !== history.present) setHistory(context, true);
+  }, [context, history.present, setHistory]);
+
+  const changeDraft = (value: string) => {
+    setHistory(value);
+    onContextChange(value);
+  };
+  const undoDraft = () => {
+    const previous = history.past[history.past.length - 1];
+    if (previous === undefined) return;
+    undo();
+    onContextChange(previous);
+  };
+  const redoDraft = () => {
+    const next = history.future[0];
+    if (next === undefined) return;
+    redo();
+    onContextChange(next);
+  };
+
   const canExecute =
     selectedTask &&
-    (context.trim() || selectedTask === 'screenshot_analysis') &&
+    (selectedTask === 'screenshot_analysis' ? hasScreenshot : context.trim()) &&
     apiKeyValid;
 
   const hints = [
@@ -72,12 +97,24 @@ export const ChatArea = memo(function ChatArea({
       <GlassCard className="p-6">
         <ChatHeader
           context={context}
-          onContextChange={onContextChange}
+          onContextChange={changeDraft}
           maxContextLength={maxContextLength}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={undoDraft}
+          onRedo={redoDraft}
         />
         <AutoResizeTextarea
           value={context}
-          onChange={e => { onContextChange(e.target.value); if (e.target.value.length > 20) onContextError(null); }}
+          onChange={e => { changeDraft(e.target.value); if (e.target.value.length > 20) onContextError(null); }}
+          onKeyDown={event => {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey || event.nativeEvent.isComposing) return;
+            const key = event.key.toLowerCase();
+            if (key !== 'z' && key !== 'y') return;
+            event.preventDefault();
+            if (key === 'y' || event.shiftKey) redoDraft();
+            else undoDraft();
+          }}
           placeholder={t('chat.placeholder')}
           maxLength={maxContextLength}
           className="min-h-32"
@@ -94,7 +131,7 @@ export const ChatArea = memo(function ChatArea({
             {hints.map(hint => (
               <button
                 key={hint}
-                onClick={() => onContextChange(hint)}
+                onClick={() => changeDraft(hint)}
                 className="text-xs px-2.5 py-1 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
               >
                 {hint}

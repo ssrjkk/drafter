@@ -1,210 +1,125 @@
-/**
- * Screenshot upload and analysis component
- * @module ScreenshotUploader
- * @author ssrjkk
- */
-
-import { useState, useRef, useEffect } from 'react';
-import { GlassCard, RippleButton, AutoResizeTextarea } from '../ui';
+import { useEffect, useRef, useState } from 'react';
+import { GlassCard, RippleButton } from '../ui';
 import { SECURITY_CONFIG } from '../../config';
 import { t } from '../../lib/i18n';
 
 interface ScreenshotUploaderProps {
-  context: string;
-  onContextChange: (value: string) => void;
-  maxContextLength: number;
+  screenshotBase64: string | null;
   onError: (error: string | null) => void;
-  error: string | null;
   onScreenshotChange: (base64: string | null) => void;
 }
 
+const imageTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'image/bmp']);
+
+async function readScreenshot(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 1440 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas unavailable');
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    // Both provider adapters use image/png; normalize all accepted formats.
+    const data = canvas.toDataURL('image/png').split(',')[1];
+    if (!data) throw new Error('Invalid screenshot');
+    return data;
+  } finally {
+    bitmap.close();
+  }
+}
+
 export function ScreenshotUploader({
-  context,
-  onContextChange,
-  maxContextLength,
+  screenshotBase64,
   onError,
-  error,
   onScreenshotChange,
 }: ScreenshotUploaderProps) {
-  const [preview, setPreview] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [reading, setReading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const unmountedRef = useRef(false);
+  const selection = useRef(0);
+  useEffect(() => () => { selection.current++; }, []);
 
-  useEffect(() => {
-    return () => { unmountedRef.current = true; };
-  }, []);
-
-  const compressImage = (dataUrl: string, maxWidth: number = 1920, quality: number = 0.8): Promise<string> => {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        if (unmountedRef.current) { resolve(dataUrl); return; }
-        const canvas = document.createElement('canvas');
-        let { width, height } = img;
-        
-        if (width > maxWidth) {
-          height = (height * maxWidth) / width;
-          width = maxWidth;
-        }
-        
-        canvas.width = width;
-        canvas.height = height;
-        
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(dataUrl);
-          return;
-        }
-        
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.onerror = () => resolve(dataUrl);
-      img.src = dataUrl;
-    });
-  };
-
-  const handleFile = async (file: File) => {
+  const selectFile = async (file?: File) => {
     if (!file) return;
-    
-    if (!file.type.startsWith('image/')) {
+    const request = ++selection.current;
+    if (!imageTypes.has(file.type)) {
+      setReading(false);
       onError(t('screenshot.notImage'));
       return;
     }
-    
-    const maxSize = SECURITY_CONFIG.maxScreenshotSize;
-    if (file.size > maxSize) {
-      const size = (file.size / 1024 / 1024).toFixed(1);
-      onError(t('screenshot.tooLarge', { size }));
+    if (file.size > SECURITY_CONFIG.maxScreenshotSize) {
+      setReading(false);
+      onError(t('screenshot.tooLarge', { size: (file.size / 1024 / 1024).toFixed(1) }));
       return;
     }
-    
     onError(null);
-    
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      if (unmountedRef.current) return;
-      const fileResult = e.target?.result;
-      if (typeof fileResult !== 'string') return;
-      let processed = fileResult;
-      
-      if (file.size > 500 * 1024) {
-        processed = await compressImage(fileResult);
+    setReading(true);
+    try {
+      const data = await readScreenshot(file);
+      if (request !== selection.current) return;
+      if (data.length * 0.75 > SECURITY_CONFIG.maxScreenshotSize) {
+        onError(t('screenshot.tooLargeShort'));
+        return;
       }
-      
-      if (unmountedRef.current) return;
-      const b64 = processed.split(',')[1] ?? '';
-      setPreview(processed);
-      onScreenshotChange(b64);
-    };
-    reader.onerror = () => {
-      if (!unmountedRef.current) {
-        onError(t('screenshot.readFailed'));
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
-  };
-
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleFile(file);
+      onScreenshotChange(data);
+    } catch {
+      if (request === selection.current) onError(t('screenshot.readFailed'));
+    } finally {
+      if (request === selection.current) setReading(false);
+    }
   };
 
   const clearScreenshot = () => {
-    setPreview(null);
+    selection.current++;
+    setReading(false);
     onError(null);
     onScreenshotChange(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const borderColor = isDragging ? "#14b8a6" : error ? "#ef4444" : "rgba(255,255,255,0.1)";
-  const backgroundColor = isDragging ? "rgba(20, 184, 166, 0.1)" : "rgba(255,255,255,0.02)";
-
   return (
-    <GlassCard className="p-6">
-      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">{t('screenshot.title')}</h3>
+    <GlassCard className="p-4 sm:p-5">
+      <h3 className="mb-3 text-sm font-semibold text-gray-800 dark:text-gray-200">{t('screenshot.title')}</h3>
       <div
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className="relative border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all duration-200"
-        style={{ borderColor, backgroundColor }}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click(); } }}
-        aria-label={t('screenshot.uploadLabel')}
+        onDragOver={event => { event.preventDefault(); setIsDragging(true); }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={event => {
+          event.preventDefault();
+          setIsDragging(false);
+          void selectFile(event.dataTransfer.files[0]);
+        }}
+        aria-busy={reading}
+        className={`rounded-lg border border-dashed p-4 text-center ${isDragging
+          ? 'border-teal-600 bg-teal-500/10' : 'border-gray-300 dark:border-gray-600'}`}
       >
-        {preview ? (
-          <div className="relative inline-block">
-            <img
-              src={preview}
-              alt={t('screenshot.previewAlt')}
-              className="max-h-64 rounded-xl mx-auto"
-            />
-            <button
-              onClick={clearScreenshot}
-              className="absolute -top-2 -right-2 w-8 h-8 bg-red-500 rounded-full flex items-center justify-center text-white shadow-lg transition-all duration-200 hover:scale-110 active:scale-90"
-              aria-label={t('screenshot.remove')}
-            >
-              ×
-            </button>
-          </div>
-        ) : (
-          <div className="py-8">
-            <div className="text-5xl mb-3">🖼️</div>
-            <p className="text-sm text-gray-600 dark:text-gray-400">{t('screenshot.dragDrop')}</p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileInput}
-              className="hidden"
-            />
-            <RippleButton
-              onClick={() => fileInputRef.current?.click()}
-              variant="secondary"
-              className="!mt-4"
-            >
-              {t('screenshot.browse')}
-            </RippleButton>
-          </div>
-        )}
-      </div>
-      
-      {error && (
-        <p
-          className="text-red-400 text-xs mt-2 animate-fadeIn"
-          role="alert"
-        >
-          ⚠️ {error}
-        </p>
-      )}
-      
-      <div className="mt-4">
-        <AutoResizeTextarea
-          value={context}
-          onChange={e => onContextChange(e.target.value)}
-          placeholder={t('screenshot.contextPlaceholder')}
-          maxLength={maxContextLength}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={event => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            void selectFile(file);
+          }}
         />
+        {screenshotBase64 && (
+          <img src={`data:image/png;base64,${screenshotBase64}`} alt={t('screenshot.previewAlt')}
+            className="mx-auto mb-3 max-h-56 max-w-full rounded-md object-contain" />
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {!screenshotBase64 && <span className="text-xs text-gray-600 dark:text-gray-400">{t('screenshot.dragDrop')}</span>}
+          <RippleButton onClick={() => fileInputRef.current?.click()} variant="secondary" className="!px-3 !py-2 !text-xs">
+            {t('screenshot.browse')}
+          </RippleButton>
+          {screenshotBase64 && (
+            <RippleButton onClick={clearScreenshot} variant="secondary" className="!px-3 !py-2 !text-xs">
+              {t('screenshot.remove')}
+            </RippleButton>
+          )}
+        </div>
       </div>
     </GlassCard>
   );

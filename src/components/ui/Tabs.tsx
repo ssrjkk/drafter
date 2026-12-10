@@ -26,18 +26,19 @@ interface TabsProps {
 const TabsContext = createContext<string>('');
 
 const accentColorMap: Record<string, { active: string; border: string }> = {
-  indigo: { active: 'bg-indigo-500/20 text-indigo-300', border: 'border-indigo-500/30' },
-  purple: { active: 'bg-purple-500/20 text-purple-300', border: 'border-purple-500/30' },
-  blue: { active: 'bg-blue-500/20 text-blue-300', border: 'border-blue-500/30' },
-  green: { active: 'bg-green-500/20 text-green-300', border: 'border-green-500/30' },
-  amber: { active: 'bg-amber-500/20 text-amber-300', border: 'border-amber-500/30' },
-  red: { active: 'bg-red-500/20 text-red-300', border: 'border-red-500/30' },
+  indigo: { active: 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-200', border: 'border-indigo-500/30' },
+  purple: { active: 'bg-purple-500/20 text-purple-800 dark:text-purple-200', border: 'border-purple-500/30' },
+  blue: { active: 'bg-blue-500/20 text-blue-800 dark:text-blue-200', border: 'border-blue-500/30' },
+  emerald: { active: 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200', border: 'border-emerald-500/30' },
+  green: { active: 'bg-green-500/20 text-green-800 dark:text-green-200', border: 'border-green-500/30' },
+  amber: { active: 'bg-amber-500/20 text-amber-800 dark:text-amber-200', border: 'border-amber-500/30' },
+  red: { active: 'bg-red-500/20 text-red-800 dark:text-red-200', border: 'border-red-500/30' },
 };
 
 function getAccentClasses(color?: string) {
-  if (!color) return 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+  if (!color) return 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-200 border border-indigo-500/30';
   const map = accentColorMap[color];
-  return map ? `${map.active} ${map.border}` : 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+  return map ? `${map.active} ${map.border}` : 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-200 border border-indigo-500/30';
 }
 
 export function Tabs({ tabs, activeTab, onChange, className = '', children }: TabsProps) {
@@ -62,7 +63,10 @@ export function Tabs({ tabs, activeTab, onChange, className = '', children }: Ta
 
       e.preventDefault();
       const next = tabs[nextIndex];
-      if (next) onChange(next.id);
+      if (next) {
+        onChange(next.id);
+        e.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')[nextIndex]?.focus();
+      }
     },
     [tabs, activeTab, onChange],
   );

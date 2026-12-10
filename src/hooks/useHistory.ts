@@ -56,9 +56,8 @@ export function useHistory<T>(initialPresent: T, options?: {
 
   const setState = useCallback((newPresent: T, skipHistory?: boolean) => {
     setStateInternal(prev => {
-      if (skipHistory) {
-        return { ...prev, present: newPresent };
-      }
+      if (Object.is(prev.present, newPresent)) return prev;
+      if (skipHistory) return { past: [], present: newPresent, future: [] };
       
       const newPast = prev.past.length >= limit 
         ? [...prev.past.slice(1), prev.present]
@@ -118,27 +117,6 @@ export function useHistory<T>(initialPresent: T, options?: {
       future: [],
     }));
   }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-        const target = e.target;
-        const tagName = target instanceof Element ? target.tagName : '';
-        const isContentEditable = target instanceof HTMLElement ? target.isContentEditable : false;
-        const isInput = tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || isContentEditable;
-        if (isInput) return;
-        e.preventDefault();
-        if (e.shiftKey) {
-          redo();
-        } else {
-          undo();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo]);
 
   return {
     state,
