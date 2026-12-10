@@ -405,3 +405,5 @@ npm run dev
 
 - [Changelog](CHANGELOG.md)
 - [Security](SECURITY.md)
+
+**Сделано [ssrjkk](https://github.com/ssrjkk).**
