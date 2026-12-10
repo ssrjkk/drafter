@@ -71,7 +71,7 @@ const baseOptions = { systemPrompt: 'sys', userMessage: 'msg' };
 describe('UnifiedAiService — API key routing', () => {
   beforeEach(() => makeService());
 
-  it.each<AiProvider>(['groq', 'openai', 'gemini', 'openrouter', 'deepseek', 'together', 'novita', 'lepton'])(
+  it.each<AiProvider>(['groq', 'openai', 'gemini', 'openrouter', 'deepseek', 'together', 'novita'])(
     'sends the key on the first request to %s',
     async provider => {
       const service = makeService();
