@@ -215,6 +215,7 @@ export const ChatArea = memo(function ChatArea({
           )}
           <ChatOutput
             output={output}
+            testCases={selectedTask === 'test_cases'}
             monospace={selectedTask === 'automation_code' || selectedTask === 'ci_pipeline'}
             loading={loading}
             onCopy={onCopy}

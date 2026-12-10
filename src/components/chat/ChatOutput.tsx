@@ -6,6 +6,8 @@
 
 import { useEffect, useRef, useMemo, memo, RefObject } from 'react';
 import { RippleButton } from '../ui';
+import { parseTestCaseDocument } from '../../lib/testCaseDocument';
+import { TestCaseResults } from './TestCaseResults';
 import { AgentTimeline } from './AgentTimeline';
 import { t } from '../../lib/i18n';
 import type { AgentStep } from '../../data/agent/types';
@@ -25,6 +27,7 @@ function LoadingIndicator() {
 interface ChatOutputProps {
   output: string;
   monospace?: boolean;
+  testCases?: boolean;
   loading: boolean;
   onCopy: () => void;
   onShowExport: () => void;
@@ -35,6 +38,7 @@ interface ChatOutputProps {
 export const ChatOutput = memo(function ChatOutput({
   output,
   monospace = false,
+  testCases = false,
   loading,
   onCopy,
   onShowExport,
@@ -46,11 +50,24 @@ export const ChatOutput = memo(function ChatOutput({
   const outputRef = useMemo(() => externalRef || internalRef, [externalRef]);
   const outputWordCount = useMemo(() => output.trim().split(/\s+/).filter(Boolean).length, [output]);
 
+  const cases = useMemo(() => testCases && !loading ? parseTestCaseDocument(output) : null, [testCases, loading, output]);
+
   useEffect(() => {
     if (loading && followTail.current && outputRef.current) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
   }, [loading, output, outputRef]);
+
+  useEffect(() => {
+    if (cases && outputRef.current) outputRef.current.scrollTop = 0;
+  }, [cases, outputRef]);
+
+  const raw = (
+    <pre className={`whitespace-pre-wrap wrap-anywhere leading-relaxed text-(--workspace-ink) ${monospace ? 'font-mono' : 'font-sans'}`}>
+      {output}
+      {loading && <StreamingCursor />}
+    </pre>
+  );
 
   return (
     <section className="workspace-paper workspace-result">
@@ -97,19 +114,10 @@ export const ChatOutput = memo(function ChatOutput({
           const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
           followTail.current = scrollHeight - scrollTop - clientHeight < 24;
         }}
-        className="max-h-[32rem] overflow-y-auto border-t border-(--workspace-border) px-0.5 pt-3 text-sm leading-relaxed"
+        className={`border-t border-(--workspace-border) px-0.5 pt-3 text-sm leading-relaxed ${cases ? "" : "max-h-[32rem] overflow-y-auto"}`}
       >
-        {output ? (
-          <pre className={`whitespace-pre-wrap wrap-anywhere leading-relaxed text-(--workspace-ink) ${monospace ? 'font-mono' : 'font-sans'}`}>
-            {output}
-            {loading && <StreamingCursor />}
-          </pre>
-        ) : (
-          <div className="flex items-center justify-center py-8 text-gray-500">
-            <div className="flex flex-col items-center gap-3">
-                <span>{t('chat.waitingResponse')}</span>
-            </div>
-          </div>
+        {output ? (cases ? <TestCaseResults cases={cases} raw={<div className="max-h-[32rem] overflow-y-auto">{raw}</div>} /> : raw) : (
+          <div className="py-8 text-center text-(--workspace-muted)">{t('chat.waitingResponse')}</div>
         )}
       </div>
 

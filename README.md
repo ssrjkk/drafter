@@ -117,6 +117,8 @@ npm run preview   # preview locally
 
 ## Features
 
+New Test Cases results can be searched by ID or text, opened individually, and copied a case at a time. The original model response remains available. Older or incomplete responses stay in plain-text view. [See a test run](docs/screenshots/test-cases.png).
+
 <table>
 <tr>
 <td width="50%">
