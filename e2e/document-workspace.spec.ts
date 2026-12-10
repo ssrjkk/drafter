@@ -16,6 +16,10 @@ test('keeps source and generated result on one desktop spread and stacks them on
 
   const input = page.getByRole('textbox', { name: 'Task description input' });
   await input.fill(requirement);
+  const sourceBefore = (await input.boundingBox())!;
+  const panel = page.getByRole('region', { name: 'Test case results', exact: true });
+  const resultBefore = (await panel.boundingBox())!;
+  await expect(page.getByRole('region', { name: 'Run settings' }).getByLabel('Model', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Execute', exact: true }).click();
   const output = page.getByText(result, { exact: true });
   await expect(output).toBeVisible();
@@ -25,6 +29,8 @@ test('keeps source and generated result on one desktop spread and stacks them on
   })).toBe(true);
   const desktopInput = (await input.boundingBox())!;
   const desktopOutput = (await output.boundingBox())!;
+  expect(desktopInput.width).toBeCloseTo(sourceBefore.width, 1);
+  expect((await panel.boundingBox())!.x).toBeCloseTo(resultBefore.x, 1);
   expect(desktopOutput.x).toBeGreaterThan(desktopInput.x + desktopInput.width);
 
   await page.setViewportSize({ width: 360, height: 800 });

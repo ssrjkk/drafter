@@ -28,7 +28,14 @@ test('finds and copies one test case, preserves the full response and reopens af
   await page.getByLabel('API Key', { exact: true }).fill('sk-proj-synthetic_cases_00000000000000000000');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Select task Test Cases', exact: true }).click();
-  await page.getByLabel('Task description input').fill('Проверить правила при переносе доставки.');
+  const input = page.getByLabel('Task description input');
+  const requirement = 'R2: Разрешить перенос в 18:00.';
+  await input.fill(`Проверить правила при переносе доставки.\n${requirement}`);
+  await page.getByRole('link', { name: 'Go to result' }).click();
+  await expect(page.getByRole('heading', { name: 'Test case results' })).toBeFocused();
+  await expect(page.getByText('The result will appear here after you run the task.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to input' }).click();
+  await expect(input).toBeFocused();
   await page.getByRole('button', { name: 'Execute', exact: true }).click();
   const search = page.getByLabel('Find a test case');
   await expect(search).toBeVisible();
@@ -40,6 +47,17 @@ test('finds and copies one test case, preserves the full response and reopens af
   await expect(page.getByText('Отображается подтверждение.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Copy case TC-002' }).click();
   await expect(page.getByText('TC-002: Copied')).toBeVisible();
+  const source = page.getByRole('button', { name: 'Go to requirement R2', exact: true });
+  await source.click();
+  await expect(input).toBeFocused();
+  expect(await input.evaluate(node => {
+    const textarea = node as HTMLTextAreaElement;
+    return textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+  })).toBe(requirement);
+  await input.fill('R2: Теперь перенос в 18:00 запрещён.');
+  await expect(page.getByText(/previous result.*different version/i)).toBeVisible();
+  await expect(source).toHaveCount(0);
+  await expect(page.getByText(requirement, { exact: true })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toBe(second);
 
@@ -51,6 +69,8 @@ test('finds and copies one test case, preserves the full response and reopens af
   await page.reload();
   await expect(page.getByLabel('Find a test case')).toBeVisible();
   await expect(page.getByText('Cases: 2 / 2')).toBeVisible();
+  await page.getByText('Занятый интервал', { exact: true }).click();
+  await expect(page.getByText('No source specified')).toBeVisible();
 
   response = 'Partial or older response: only keep the raw text.';
   await page.getByRole('button', { name: 'AI API key is required' }).click();

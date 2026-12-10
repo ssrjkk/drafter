@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useMemo, memo, RefObject } from 'react';
 import { RippleButton } from '../ui';
+import { indexRequirementReferences, type RequirementReference } from '../../lib/requirementReferences';
 import { parseTestCaseDocument } from '../../lib/testCaseDocument';
 import { TestCaseResults } from './TestCaseResults';
 import { AgentTimeline } from './AgentTimeline';
@@ -26,8 +27,15 @@ function LoadingIndicator() {
 
 interface ChatOutputProps {
   output: string;
+  notice?: string;
   monospace?: boolean;
   testCases?: boolean;
+  headingId: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  source: string | null;
+  sourceIsStale: boolean;
+  onJumpToSource: () => void;
+  onJumpToReference: (reference: RequirementReference) => void;
   loading: boolean;
   onCopy: () => void;
   onShowExport: () => void;
@@ -37,8 +45,15 @@ interface ChatOutputProps {
 
 export const ChatOutput = memo(function ChatOutput({
   output,
+  notice,
   monospace = false,
   testCases = false,
+  headingId,
+  headingRef,
+  source,
+  sourceIsStale,
+  onJumpToSource,
+  onJumpToReference,
   loading,
   onCopy,
   onShowExport,
@@ -48,7 +63,7 @@ export const ChatOutput = memo(function ChatOutput({
   const internalRef = useRef<HTMLDivElement>(null);
   const followTail = useRef(true);
   const outputRef = useMemo(() => externalRef || internalRef, [externalRef]);
-  const outputWordCount = useMemo(() => output.trim().split(/\s+/).filter(Boolean).length, [output]);
+  const references = useMemo(() => indexRequirementReferences(testCases ? source ?? '' : ''), [testCases, source]);
 
   const cases = useMemo(() => testCases && !loading ? parseTestCaseDocument(output) : null, [testCases, loading, output]);
 
@@ -70,18 +85,12 @@ export const ChatOutput = memo(function ChatOutput({
   );
 
   return (
-    <section className="workspace-paper workspace-result">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h3 className="workspace-pane-title">
-            {loading ? t('chat.generating') : t('chat.output')}
-          </h3>
-          {output && (
-            <span className="text-xs text-gray-500">
-              {t('chat.wordsGenerated', { count: String(outputWordCount) })}
-            </span>
-          )}
-        </div>
+    <section className="workspace-paper workspace-result space-y-3" aria-labelledby={headingId}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 ref={headingRef} id={headingId} tabIndex={-1} className="workspace-pane-title">
+          {t(loading ? 'chat.generating' : testCases ? 'chat.caseOutput' : 'chat.output')}
+        </h3>
+        <button type="button" className="workspace-panel-jump workspace-inline-button" onClick={onJumpToSource}>{t('chat.jumpToSource')}</button>
         {output && !loading && (
           <div className="flex items-center gap-2">
             <RippleButton onClick={onCopy} variant="secondary" className="!px-3 !py-1.5 !text-xs" aria-label={t('chat.copyOutput')}>
@@ -99,6 +108,9 @@ export const ChatOutput = memo(function ChatOutput({
         )}
       </div>
 
+      {notice && <p className="text-sm text-(--workspace-muted)">{notice}</p>}
+      {sourceIsStale && <p className="workspace-stale" role="status">{t('chat.previousResult')}</p>}
+
       {loading && !output && (
         <div className="mb-4 p-4 bg-indigo-500/10 border border-indigo-500/20 rounded-xl animate-fadeIn">
           <div className="flex items-center gap-3 text-sm text-indigo-600 dark:text-indigo-300">
@@ -114,10 +126,10 @@ export const ChatOutput = memo(function ChatOutput({
           const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
           followTail.current = scrollHeight - scrollTop - clientHeight < 24;
         }}
-        className={`border-t border-(--workspace-border) px-0.5 pt-3 text-sm leading-relaxed ${cases ? "" : "max-h-[32rem] overflow-y-auto"}`}
+        className={`border-t border-(--workspace-border) px-0.5 pt-3 text-base leading-relaxed ${cases ? "" : "workspace-output-scroll"}`}
       >
-        {output ? (cases ? <TestCaseResults cases={cases} raw={<div className="max-h-[32rem] overflow-y-auto">{raw}</div>} /> : raw) : (
-          <div className="py-8 text-center text-(--workspace-muted)">{t('chat.waitingResponse')}</div>
+        {output ? (cases ? <TestCaseResults cases={cases} references={references} sourceIsStale={sourceIsStale} onJumpToReference={onJumpToReference} raw={<div className="workspace-output-scroll">{raw}</div>} /> : raw) : (
+          <div className="py-8 text-center text-(--workspace-muted)">{t(loading ? 'chat.waitingResponse' : 'chat.resultEmpty')}</div>
         )}
       </div>
 

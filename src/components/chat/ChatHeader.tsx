@@ -6,11 +6,11 @@
 
 import { useMemo, memo } from 'react';
 import { ContextPresets } from '../panels/ContextPresets';
-import { ProviderModelSelector } from '../selectors/ProviderModelSelector';
 import { t } from '../../lib/i18n';
 
 interface ChatHeaderProps {
   context: string;
+  testCases?: boolean;
   onContextChange: (value: string) => void;
   maxContextLength: number;
   canUndo: boolean;
@@ -20,7 +20,7 @@ interface ChatHeaderProps {
 }
 
 export const ChatHeader = memo(function ChatHeader({
-  context, onContextChange, maxContextLength, canUndo, canRedo, onUndo, onRedo,
+  context, testCases, onContextChange, maxContextLength, canUndo, canRedo, onUndo, onRedo,
 }: ChatHeaderProps) {
   const wordCount = useMemo(() => context.trim().split(/\s+/).filter(Boolean).length, [context]);
   const charCount = context.length;
@@ -28,9 +28,8 @@ export const ChatHeader = memo(function ChatHeader({
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="workspace-pane-title">{t('chat.taskDescription')}</h3>
+        <h3 className="workspace-pane-title">{t(testCases ? 'chat.requirements' : 'chat.taskDescription')}</h3>
         <ContextPresets onSelect={onContextChange} currentContext={context} />
-        <ProviderModelSelector />
       </div>
       <div className="flex items-center gap-2">
         <button

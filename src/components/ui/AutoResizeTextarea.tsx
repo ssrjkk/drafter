@@ -4,10 +4,11 @@
  * @author ssrjkk
  */
 
-import { useRef, useEffect, useId } from 'react';
+import { useRef, useEffect, useId, type RefObject } from 'react';
 
 interface AutoResizeTextareaProps {
   value: string;
+  inputRef?: RefObject<HTMLTextAreaElement | null>;
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
   onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
   placeholder?: string;
@@ -18,7 +19,8 @@ interface AutoResizeTextareaProps {
 }
 
 export function AutoResizeTextarea({ 
-  value, 
+  value,
+  inputRef,
   onChange,
   onKeyDown,
   placeholder, 
@@ -27,7 +29,8 @@ export function AutoResizeTextarea({
   variant = 'default',
   'aria-label': ariaLabel
 }: AutoResizeTextareaProps) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const localRef = useRef<HTMLTextAreaElement>(null);
+  const textareaRef = inputRef ?? localRef;
   const generatedId = useId();
   const textareaId = ariaLabel ? undefined : generatedId;
   
@@ -36,7 +39,7 @@ export function AutoResizeTextarea({
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
     }
-  }, [value]);
+  }, [value, textareaRef]);
 
   return (
     <div className="relative">

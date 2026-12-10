@@ -53,7 +53,7 @@ describe('RippleButton', () => {
 
   it('applies primary variant by default', () => {
     const { container } = render(<RippleButton>Button</RippleButton>);
-    expect(container.querySelector('button')).toHaveClass('bg-teal-600');
+    expect(container.querySelector('button')).toHaveClass('workspace-primary-button');
   });
 
   it('applies secondary variant correctly', () => {

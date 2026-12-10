@@ -26,6 +26,7 @@ interface SidebarProps {
   onSaveMemory: (memory: string) => void;
   currentMemory: string;
   apiKeyValid: boolean;
+  showConnection?: boolean;
   onSetApiKey: () => void;
   isOnline: boolean;
   isDbReady: boolean;
@@ -49,6 +50,7 @@ export const Sidebar = memo(function Sidebar({
   onSaveMemory,
   currentMemory,
   apiKeyValid,
+  showConnection = true,
   onSetApiKey,
   isOnline,
   isDbReady,
@@ -93,7 +95,18 @@ export const Sidebar = memo(function Sidebar({
         </div>
       )}
 
-      {apiKeyValid ? (
+      <ProjectSelector
+        projects={projects}
+        selectedProject={selectedProject}
+        onSelect={onSelectProject}
+        onCreate={onCreateProject}
+        onDelete={handleDeleteProject}
+        onSaveMemory={onSaveMemory}
+        memory={currentMemory}
+        maxMemoryLength={SECURITY_CONFIG.maxMemoryLength}
+      />
+
+      {showConnection && (apiKeyValid ? (
         <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
           <span className="w-2 h-2 bg-emerald-400 rounded-full" />
           <span>{t('apiKey.keySet')}</span>
@@ -110,18 +123,9 @@ export const Sidebar = memo(function Sidebar({
             <path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-      )}
+      ))}
 
-      <ProjectSelector
-        projects={projects}
-        selectedProject={selectedProject}
-        onSelect={onSelectProject}
-        onCreate={onCreateProject}
-        onDelete={handleDeleteProject}
-        onSaveMemory={onSaveMemory}
-        memory={currentMemory}
-        maxMemoryLength={SECURITY_CONFIG.maxMemoryLength}
-      />
+
 
       {deleteConfirmId && (
         <div className="p-3 bg-red-50 dark:bg-red-500/20 border border-red-200 dark:border-red-500/30 rounded-xl animate-fadeIn" role="alert">

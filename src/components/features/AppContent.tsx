@@ -176,6 +176,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       onSaveMemory={handleSaveMemory}
       currentMemory={currentMemory}
       apiKeyValid={apiKeyValid}
+      showConnection={!selectedTask}
       onSetApiKey={() => setShowApiKeyInput(true)}
       isOnline={isOnline}
       isDbReady={db.isDbReady}

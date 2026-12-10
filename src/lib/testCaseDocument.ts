@@ -14,7 +14,7 @@ export interface TestCaseEntry {
 }
 
 export const testCaseOutputFormat = `Write plain Markdown, with no code fence, table, introduction, or conclusion.
-Repeat this exact block for each case. Keep the heading prefix, ID format and field labels in English; localize all values to the language of the requirements. Omit metadata lines with no known value; never invent requirement IDs, preconditions or test data. Put metadata before Steps. Each numbered step and the expected result must fit on one source line.
+Repeat this exact block for each case. Keep the heading prefix, ID format and field labels in English; localize all values to the language of the requirements. Omit metadata lines with no known value; never invent requirement IDs, preconditions or test data. For Requirement use a single bare existing ID such as R7, without a title. Put metadata before Steps. Each numbered step and the expected result must fit on one source line.
 
 ### TC-001: Descriptive title
 Priority: P0

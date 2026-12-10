@@ -436,3 +436,39 @@
   .case-fields dt { font-weight: 700; }
   .case-fields dd { font-size: 1rem; margin: .15rem 0 0; }
 }
+
+@layer components {
+  .workspace-run {
+    border-block-start: 1px solid var(--workspace-border);
+    padding-block-start: .75rem;
+    display: grid;
+    gap: .5rem;
+  }
+  .workspace-inline-button {
+    min-height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    color: var(--workspace-accent);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    text-decoration-thickness: 1px;
+    font-size: .875rem;
+  }
+  .workspace-inline-button:hover { text-decoration-thickness: 2px; }
+  .workspace-editor .workspace-writing-input { font-size: 1rem; max-inline-size: 80ch; }
+  .workspace-result .workspace-pane-title { scroll-margin-block-start: 1rem; }
+  .workspace-stale {
+    padding: .55rem .75rem;
+    border-inline-start: 3px solid var(--workspace-accent);
+    background: var(--workspace-hover);
+    color: var(--workspace-ink);
+    font-size: .875rem;
+  }
+  .case-reference { padding-block-end: .45rem; border-block-end: 1px solid var(--workspace-border); }
+  .case-main-field dd { font-size: 1.0625rem; line-height: 1.5; }
+  @container work (min-width: 54rem) {
+    .workspace-panel-jump { display: none; }
+    .workspace-output-scroll { max-height: 32rem; overflow-y: auto; }
+  }
+}

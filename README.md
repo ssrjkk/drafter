@@ -117,7 +117,7 @@ npm run preview   # preview locally
 
 ## Features
 
-New Test Cases results can be searched by ID or text, opened individually, and copied a case at a time. The original model response remains available. Older or incomplete responses stay in plain-text view. [See a test run](docs/screenshots/test-cases.png).
+New Test Cases results can be searched by ID or text, opened individually, and copied a case at a time. The original model response remains available. Older or incomplete responses stay in plain-text view. A test case links to a unique explicit requirement such as `R2: ...`. If the current draft changed, the previous result retains its original requirement text instead of linking to the edited line. [Desktop](docs/screenshots/test-cases.png) · [Mobile](docs/screenshots/test-cases-mobile.png).
 
 <table>
 <tr>
