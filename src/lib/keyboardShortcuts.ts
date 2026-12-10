@@ -22,8 +22,8 @@ let enabled = true;
 function matchesShortcut(e: KeyboardEvent, s: Shortcut): boolean {
   if (e.key.toLowerCase() !== s.key.toLowerCase()) return false;
   if (s.ctrl && !e.ctrlKey && !e.metaKey) return false;
-  if (s.shift && !e.shiftKey) return false;
-  if (s.alt && !e.altKey) return false;
+  if (Boolean(s.shift) !== e.shiftKey) return false;
+  if (Boolean(s.alt) !== e.altKey) return false;
   if (s.ctrl && (e.ctrlKey || e.metaKey)) return true;
   if (!s.ctrl && (e.ctrlKey || e.metaKey)) return false;
   return true;
