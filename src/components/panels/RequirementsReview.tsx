@@ -81,20 +81,18 @@ function ReviewPanel({ storageKey }: { storageKey: string }) {
   ].join('\n\n');
 
   return (
-    <details className="min-w-0 border-b border-(--workspace-border)">
-      <summary className="min-h-10 cursor-pointer px-1 py-2.5 text-sm font-semibold text-(--workspace-accent) hover:bg-(--workspace-hover)">
-        {labels.title}
-      </summary>
-      <div className="space-y-3 border-t border-gray-200 p-3 md:p-4 dark:border-white/10">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-gray-700 dark:text-gray-300">{labels.description}</p>
-          <button type="button" onClick={toggleDemo} className={quietButton}>{demo ? labels.closeDemo : labels.demo}</button>
-        </div>
+    <section className="min-w-0 space-y-4" aria-labelledby={`${helpId}-title`}>
+      <header className="workspace-document-head">
+        <h2 id={`${helpId}-title`} className="workspace-document-title">{labels.title}</h2>
+        <button type="button" onClick={toggleDemo} className={quietButton}>{demo ? labels.closeDemo : labels.demo}</button>
+      </header>
+      <div className="space-y-3">
+        <p className="text-sm text-(--workspace-muted)">{labels.description}</p>
         {demo && <p className="rounded-md bg-teal-50 p-2 text-sm text-teal-900 dark:bg-teal-950/40 dark:text-teal-100">{labels.demoNotice}</p>}
         <p id={helpId} className="text-sm text-gray-700 dark:text-gray-300">{labels.format}</p>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="review-sources">
           {fields.map(field => (
-            <label key={field} className={`min-w-0 space-y-1 text-sm text-gray-800 dark:text-gray-200 ${field === 'notes' ? 'md:col-span-2' : ''}`}>
+            <label key={field} className="min-w-0 space-y-1 text-sm text-(--workspace-ink)">
               <span>{labels.labels[field]}</span>
               <textarea aria-describedby={helpId} className={fieldClass}
                 rows={field === 'notes' ? 3 : 5} maxLength={MAX_REVIEW_INPUT}
@@ -136,6 +134,6 @@ function ReviewPanel({ storageKey }: { storageKey: string }) {
           {copyStatus === 'copied' ? labels.copied : copyStatus === 'failed' ? labels.copyFailed : null}
         </div>
       </div>
-    </details>
+    </section>
   );
 }

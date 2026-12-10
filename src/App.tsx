@@ -123,7 +123,7 @@ function AppInner() {
     <>
     <WorkspaceFrame>
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 pt-5 pb-8 sm:px-6">
+      <div className="relative z-10 mx-auto max-w-[92rem] px-4 pb-8 sm:px-6">
         <header className="workspace-masthead">
           <div className="workspace-brand">
             <svg className="workspace-brand-mark" aria-hidden="true" viewBox="0 0 32 32" fill="none">

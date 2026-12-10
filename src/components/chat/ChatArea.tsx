@@ -111,8 +111,10 @@ export const ChatArea = memo(function ChatArea({
   ];
 
   return (
-    <div className="space-y-6">
-      <section className="workspace-paper">
+    <div className="space-y-5">
+      <div className={output || loading ? "document-pair" : undefined}>
+      <div className="min-w-0 space-y-3">
+      <section className="workspace-paper workspace-editor">
         <ChatHeader
           context={context}
           onContextChange={changeDraft}
@@ -201,8 +203,10 @@ export const ChatArea = memo(function ChatArea({
         </div>
       )}
 
+      </div>
+
       {(output || loading) && (
-        <div className="animate-slideUp">
+        <div className="min-w-0">
           {!loading && selectedTask === 'screenshot_analysis' && (
             <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">{t('chat.screenshotResultNote')}</p>
           )}
@@ -232,7 +236,9 @@ export const ChatArea = memo(function ChatArea({
         </div>
       )}
 
-      <div className="flex justify-center">
+      </div>
+
+      <div className="flex justify-start">
         <button
           onClick={() => setShowMetrics(!showMetrics)}
           className="text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors flex items-center gap-1"

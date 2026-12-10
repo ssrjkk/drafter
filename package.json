@@ -24,6 +24,7 @@
     "lint-staged": "lint-staged"
   },
   "dependencies": {
+    "@fontsource/pt-sans": "5.3.1",
     "@tanstack/react-virtual": "^3.14.26",
     "immer": "^11.2.9",
     "jspdf": "^4.2.1",

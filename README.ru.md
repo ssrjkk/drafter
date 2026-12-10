@@ -21,6 +21,8 @@
 
 Живое демо: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — черновик можно начать до выбора типа задачи и подключения API-ключа.
 
+[Экран сравнения требований](docs/screenshots/review.png). Сопоставление версий по ID работает локально, без модели.
+
 </div>
 
 ---

@@ -9,7 +9,7 @@ import { RequirementsReview } from '../panels/RequirementsReview';
 import { taskDisplayName } from '../selectors/taskLibraryCopy';
 import { TaskSelector } from '../selectors/TaskSelector';
 import { LazyChatArea, LazyCodebasePanel, LazySessionHistory, LazyScreenshotUploader, LazySuspense } from './LazyComponents';
-import { Tabs } from '../ui';
+import { TabPanel, Tabs } from '../ui';
 import { t } from '../../lib/i18n';
 import type { TabType } from '../../types';
 import type { AgentStep } from '../../data/agent/types';
@@ -140,6 +140,7 @@ export const MainContent = memo(function MainContent({
 
   const mainTabs = [
     { id: 'new', label: t('chat.newTab') },
+    { id: 'review', label: t('chat.reviewTab') },
     { id: 'history', label: t('chat.historyTab'), badge: sessions.length > 0 ? sessions.length : undefined },
   ];
 
@@ -150,45 +151,41 @@ export const MainContent = memo(function MainContent({
 
   return (
     <div className="space-y-4 md:space-y-5">
-      <div className="workspace-navigation">
-        <Tabs variant="line" tabs={mainTabs} activeTab={activeTab} onChange={(id) => setActiveTab(id as TabType)} />
-        <button type="button" className="workspace-guide" onClick={onShowGuide}>{t('chat.quickGuide')}</button>
-      </div>
-
-      {activeTab === 'history' ? (
-        <LazySuspense>
-          <LazySessionHistory
-            sessions={sessions}
-            onLoadSession={loadSession}
-            onClearHistory={onClearHistory}
-          />
-        </LazySuspense>
-      ) : (
-        <>
+      <Tabs variant="line" tabs={mainTabs} activeTab={activeTab}
+        onChange={id => setActiveTab(id as TabType)}
+        actions={<button type="button" className="workspace-guide" onClick={onShowGuide}>{t('chat.quickGuide')}</button>}>
+        <TabPanel tabId="review" activeTab={activeTab} className="mt-4">
+          {activeTab === 'review' && <RequirementsReview projectId={projectId} />}
+        </TabPanel>
+        <TabPanel tabId="history" activeTab={activeTab} className="mt-4">
+          {activeTab === 'history' && (
+            <LazySuspense>
+              <LazySessionHistory sessions={sessions} onLoadSession={loadSession} onClearHistory={onClearHistory} />
+            </LazySuspense>
+          )}
+        </TabPanel>
+        <TabPanel tabId="new" activeTab={activeTab} className="mt-4 space-y-4 md:space-y-5">
+          {activeTab === 'new' && <>
           {!selectedTask && (
-            <>
-              <section className="workspace-paper space-y-3" aria-labelledby="starter-heading">
-                <h2 className="workspace-document-title" id="starter-heading">{t('chat.startTask')}</h2>
+              <section className="workspace-paper workspace-starter space-y-3" aria-labelledby="starter-heading">
+                <h2 className="workspace-document-title" id="starter-heading"><span className="workspace-step" aria-hidden="true">01</span>{t('chat.startTask')}</h2>
                 <label className="sr-only" htmlFor={`${pickerId}-starter`}>{t('chat.starterLabel')}</label>
                 <textarea ref={starterInput} id={`${pickerId}-starter`} maxLength={maxContextLength} rows={4}
                   value={context} onChange={event => onContextChange(event.target.value)}
                   placeholder={t('chat.starterPlaceholder')}
-                  className="min-h-28 w-full resize-y rounded-sm border border-(--workspace-border) bg-(--workspace-background) px-3 py-2 text-sm leading-relaxed text-(--workspace-ink) placeholder:text-(--workspace-muted)" />
+                  className="workspace-source workspace-writing-input" />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs text-(--workspace-muted)" role="status">
                     {t(draftSaveStatus === 'saved' ? 'chat.draftSaved' : draftSaveStatus === 'pending' ? 'chat.draftSaving'
                       : draftSaveStatus === 'failed' ? 'chat.draftFailed' : draftSaveStatus === 'conflict' ? 'chat.draftConflict' : 'chat.starterHelp')}
                   </span>
-                  <button type="button" className="workspace-quiet-button" onClick={() => searchInput.current?.focus()}>{t('chat.chooseOutput')}</button>
+                  <button type="button" className="workspace-primary-button" onClick={() => searchInput.current?.focus()}>{t('chat.chooseOutput')}</button>
                 </div>
               </section>
-              <RequirementsReview projectId={projectId} />
-            </>
           )}
           {selectedTask && (
             <section aria-label={t('task.current')} className="workspace-document-head">
               <div className="min-w-0">
-                <div className="workspace-eyebrow">{t('task.current')}</div>
                 <h2 className="workspace-document-title">{taskDisplayName(selectedTask)}</h2>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -208,7 +205,7 @@ export const MainContent = memo(function MainContent({
           <div id={pickerId} hidden={!choosingTask}>
             {choosingTask && (
               <>
-                {!selectedTask && <h2 className="workspace-index-title">{t('task.pick')}</h2>}
+                {!selectedTask && <h2 className="workspace-index-title"><span className="workspace-step" aria-hidden="true">02</span>{t('task.pick')}</h2>}
                 <TaskSelector selectedTask={selectedTask} onSelect={selectTask} searchRef={searchInput} />
               </>
             )}
@@ -267,7 +264,6 @@ export const MainContent = memo(function MainContent({
             </LazySuspense>
           )}
 
-          {selectedTask && <RequirementsReview projectId={projectId} />}
           {!screenshot && (
             <LazySuspense>
               <LazyCodebasePanel
@@ -277,8 +273,9 @@ export const MainContent = memo(function MainContent({
               />
             </LazySuspense>
           )}
-        </>
-      )}
+          </>}
+        </TabPanel>
+      </Tabs>
     </div>
   );
 });

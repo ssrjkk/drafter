@@ -11,6 +11,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  --font-sans: "PT Sans", "Segoe UI", system-ui, sans-serif;
   /* Tailwind v4 ships an OKLCH palette whose hues drift from the v3 palette this
      UI was built on, so the classic values in use are pinned here and the upgrade
      stays colour-neutral. */
@@ -29,22 +30,22 @@
   --color-gray-700: #374151;
   --color-gray-800: #1f2937;
   --color-gray-900: #111827;
-  --color-indigo-50: #f0fdfa;
-  --color-indigo-100: #ccfbf1;
-  --color-indigo-200: #99f6e4;
-  --color-indigo-300: #5eead4;
-  --color-indigo-400: #2dd4bf;
-  --color-indigo-500: #14b8a6;
-  --color-indigo-600: #0d9488;
-  --color-indigo-700: #0f766e;
-  --color-purple-100: #ccfbf1;
-  --color-purple-200: #99f6e4;
-  --color-purple-300: #5eead4;
-  --color-purple-400: #2dd4bf;
-  --color-purple-500: #14b8a6;
-  --color-purple-600: #0d9488;
-  --color-purple-800: #115e59;
-  --color-purple-900: #042f2e;
+  --color-indigo-50: #eef3ff;
+  --color-indigo-100: #dce7ff;
+  --color-indigo-200: #bfd0fc;
+  --color-indigo-300: #a3b9f5;
+  --color-indigo-400: #8aa7ee;
+  --color-indigo-500: #547ad2;
+  --color-indigo-600: #3158ae;
+  --color-indigo-700: #284995;
+  --color-purple-100: #dce7ff;
+  --color-purple-200: #bfd0fc;
+  --color-purple-300: #a3b9f5;
+  --color-purple-400: #8aa7ee;
+  --color-purple-500: #547ad2;
+  --color-purple-600: #3158ae;
+  --color-purple-800: #203c7e;
+  --color-purple-900: #172b5d;
   --color-blue-300: #93c5fd;
   --color-blue-400: #60a5fa;
   --color-blue-500: #3b82f6;
@@ -84,8 +85,8 @@
 
   --shadow-glass: 0 1px 2px rgb(15 23 42 / 0.06);
   --shadow-glass-lg: 0 8px 24px rgb(15 23 42 / 0.12);
-  --shadow-glow: 0 0 0 1px rgb(13 148 136 / 0.24);
-  --shadow-glow-lg: 0 0 0 2px rgb(13 148 136 / 0.3);
+  --shadow-glow: 0 0 0 1px rgb(49 88 174 / 0.24);
+  --shadow-glow-lg: 0 0 0 2px rgb(49 88 174 / 0.3);
 
   --animate-fadeIn: fadeIn 250ms ease-out;
   --animate-slideUp: slideUp 250ms ease-out;
@@ -115,7 +116,7 @@
   }
 
   ::selection {
-    background: rgba(20, 184, 166, 0.3);
+    background: rgb(84 122 210 / 0.26);
     color: inherit;
   }
 
@@ -134,27 +135,27 @@
      utilities and only won on specificity. An unlayered rule in v4 outranks every
      utility, so they stay in the base layer to keep the old cascade. */
   :root {
-    --workspace-background: #f6f5ef;
-    --workspace-surface: #fffcf5;
-    --workspace-border: #d7d7cd;
-    --workspace-ink: #222822;
-    --workspace-muted: #515c53;
-    --workspace-accent: #065f54;
-    --workspace-hover: #eaece2;
+    --workspace-background: #eef1f5;
+    --workspace-surface: #fffefd;
+    --workspace-border: #cfd6e0;
+    --workspace-ink: #202833;
+    --workspace-muted: #4c596d;
+    --workspace-accent: #2c4f9e;
+    --workspace-hover: #e2eaf9;
   }
 
   :root.dark {
-    --workspace-background: #111613;
-    --workspace-surface: #181f19;
-    --workspace-border: #354139;
-    --workspace-ink: #e9eadd;
-    --workspace-muted: #aab7ab;
-    --workspace-accent: #6fc9b3;
-    --workspace-hover: #212d25;
+    --workspace-background: #161a22;
+    --workspace-surface: #1e2531;
+    --workspace-border: #415068;
+    --workspace-ink: #edf0f7;
+    --workspace-muted: #b2bed2;
+    --workspace-accent: #a6bcff;
+    --workspace-hover: #283955;
   }
 
   body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
     background: var(--workspace-background);
     color: #0f172a;
     min-height: 100vh;
@@ -215,16 +216,16 @@
 @layer components {
   .workspace-masthead {
     display: flex;
-    align-items: end;
+    align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: .5rem 1.25rem;
-    padding: .4rem 0 1rem;
+    min-height: 3.5rem; padding: .45rem 0;
     border-bottom: 1px solid var(--workspace-border);
   }
   .workspace-brand { display: flex; align-items: center; gap: .65rem; color: var(--workspace-ink); }
-  .workspace-brand h1 { font: 600 clamp(2.15rem, 4vw, 2.8rem)/1 Georgia, 'Times New Roman', serif; letter-spacing: -.065em; }
-  .workspace-brand-mark { width: 2rem; height: 2rem; color: var(--workspace-accent); }
+  .workspace-brand h1 { font: 700 1.45rem/1 var(--font-sans); letter-spacing: -.035em; }
+  .workspace-brand-mark { width: 1.55rem; height: 1.55rem; color: var(--workspace-accent); }
   .workspace-masthead-label, .workspace-eyebrow { color: var(--workspace-muted); font-size: .75rem; }
   .workspace-masthead-label { padding-bottom: .15rem; }
   .workspace-eyebrow { font-weight: 600; letter-spacing: .05em; }
@@ -232,24 +233,24 @@
   .workspace-navigation .workspace-tabs { flex: 1 1 auto; border-bottom: 0; }
   .workspace-guide { padding: .35rem .2rem; color: var(--workspace-muted); text-align: right; font-size: .75rem; }
   .workspace-guide:hover { color: var(--workspace-ink); text-decoration: underline; text-underline-offset: 3px; }
-  .workspace-tabs { display: flex; gap: 1.25rem; align-items: stretch; border-bottom: 1px solid var(--workspace-border); }
+  .workspace-tabs { display: flex; gap: clamp(.55rem, 1.6vw, 1.25rem); align-items: stretch; flex-wrap: wrap; border-bottom: 1px solid var(--workspace-border); }
   .workspace-tab {
     display: flex; align-items: center; gap: .4rem; min-height: 2.6rem;
     padding: 0 .2rem; margin-bottom: -1px; border-bottom: 2px solid transparent;
     color: var(--workspace-muted); font-size: .875rem; font-weight: 600;
   }
   .workspace-tab:hover { color: var(--workspace-ink); }
-  .workspace-tab[aria-selected='true'] { color: var(--workspace-ink); border-bottom-color: var(--workspace-accent); }
+  .workspace-tab[aria-selected='true'] { color: var(--workspace-accent); border-bottom-color: var(--workspace-accent); }
   .workspace-document-head {
     display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap;
     gap: .6rem 1rem; padding: .25rem 0 .85rem; border-bottom: 1px solid var(--workspace-border);
   }
   .workspace-document-title, .workspace-index-title {
-    color: var(--workspace-ink); font: 500 clamp(1.55rem, 4vw, 2.05rem)/1.22 Georgia, 'Times New Roman', serif;
+    color: var(--workspace-ink); font: 700 clamp(1.45rem, 3vw, 2rem)/1.18 var(--font-sans);
     letter-spacing: -.025em; overflow-wrap: anywhere;
   }
-  .workspace-document-title { margin-top: .25rem; }
-  .workspace-index-title { margin: .5rem 0 .9rem; }
+  .workspace-document-title { margin: 0; }
+  .workspace-index-title { font-size: 1.2rem; margin: .4rem 0 .9rem; }
   .workspace-quiet-button {
     min-height: 2.5rem; padding: .4rem .8rem; border: 1px solid var(--workspace-border);
     border-radius: .25rem; color: var(--workspace-ink); font-size: .8rem; font-weight: 600;
@@ -308,23 +309,23 @@
   .task-index-row:hover svg, .task-index-row:focus-visible svg { color: var(--workspace-accent); }
   .task-index-row-copy { display: grid; gap: .07rem; min-width: 0; overflow-wrap: anywhere; }
   .task-index-row-title { font-size: .85rem; font-weight: 630; line-height: 1.27; }
-  .task-index-row-desc { font-size: .72rem; line-height: 1.36; color: var(--workspace-muted); }
+  .task-index-row-desc { font-size: .875rem; line-height: 1.35; color: var(--workspace-muted); }
   .task-index-empty { padding: .6rem .35rem 1.25rem; color: var(--workspace-muted); font-size: .875rem; }
 }
 
 /* A change review is presented as one marked-up sheet, not a stack of widgets. */
 @layer components {
   .review-packet {
-    --packet-paper: #f5efde;
-    --packet-ink: #242923;
-    --packet-muted: #515b4f;
-    --packet-rule: #cbc6b5;
-    --packet-accent: #134f44;
-    --packet-hover: #e6e8da;
+    --packet-paper: var(--workspace-surface);
+    --packet-ink: var(--workspace-ink);
+    --packet-muted: var(--workspace-muted);
+    --packet-rule: var(--workspace-border);
+    --packet-accent: var(--workspace-accent);
+    --packet-hover: var(--workspace-hover);
     background: var(--packet-paper);
     color: var(--packet-ink);
     border: 1px solid var(--packet-rule);
-    border-inline-start: 4px solid #508277;
+    border-inline-start: 3px solid var(--packet-accent);
   }
   .review-packet-body { min-width: 0; display: grid; grid-template-columns: minmax(10rem, .7fr) minmax(0, 1.7fr); }
   .review-packet-index { border-inline-end: 1px solid var(--packet-rule); min-width: 0; padding: .3rem 0; }
@@ -341,17 +342,72 @@
   .review-packet-versions { display: grid; gap: .7rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .review-packet-versions > div { border-top: 1px solid var(--packet-rule); padding-top: .25rem; }
   .review-packet-versions dt { color: var(--packet-muted); font-size: .68rem; font-weight: 650; }
-  .review-packet-versions dd { font-size: .82rem; line-height: 1.4; overflow-wrap: anywhere; }
+  .review-packet-versions dd { font-size: .975rem; line-height: 1.45; overflow-wrap: anywhere; }
   .review-packet-versions em { color: var(--packet-muted); }
-  .review-packet-versions mark { color: inherit; background: #f1d8bd; }
-  .review-packet-versions [data-version='after'] mark { background: #cadfbb; }
+  .review-packet-versions mark { color: inherit; background: #f5d9d4; }
+  .review-packet-versions [data-version='after'] mark { background: #d7ead8; }
   .review-packet-note { margin-top: .65rem; font-size: .75rem; line-height: 1.38; overflow-wrap: anywhere; }
   .review-packet-note strong { margin-inline-end: .33rem; color: var(--packet-accent); }
   .review-packet--result .review-packet-index { max-height: 23rem; overflow-y: auto; }
-  .review-packet button:focus-visible { outline-color: #1a6859; outline-offset: -2px; }
+  .review-packet button:focus-visible { outline-color: var(--workspace-accent); outline-offset: -2px; }
   @media (max-width: 39rem) {
     .review-packet-body { grid-template-columns: minmax(0, 1fr); }
     .review-packet-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-inline-end: 0; border-bottom: 1px solid var(--packet-rule); }
     .review-packet-index button { padding-inline: .55rem; }
+  }
+}
+
+@layer components {
+  .workspace-layout { display: grid; gap: 1.3rem; padding-top: .65rem; }
+  .workspace-main { container: work / inline-size; }
+  @media (min-width: 64rem) {
+    .workspace-layout { grid-template-columns: clamp(12rem, 19vw, 16rem) minmax(0, 1fr); gap: clamp(1.1rem, 2.5vw, 2.5rem); }
+    .workspace-rail { grid-area: 1 / 1; padding: .55rem .85rem 0 0; }
+    .workspace-main { grid-area: 1 / 2; }
+  }
+
+  /* No nested card in the editor: the sheet itself is the writable surface. */
+  .workspace-paper { border-radius: 0; }
+  .workspace-starter { border-block-start: 3px solid var(--workspace-accent); }
+  .workspace-step {
+    display: inline-block; margin-inline-end: .65rem; vertical-align: .15em;
+    color: var(--workspace-accent); font: 700 .75rem/1 var(--font-mono);
+  }
+  .workspace-source {
+    display: block; width: 100%; min-height: 8rem; resize: vertical;
+    padding: .7rem 0 .5rem; border-block-start: 1px solid var(--workspace-border);
+    font-size: 1rem; color: var(--workspace-ink);
+  }
+  .workspace-source::placeholder { color: var(--workspace-muted); }
+  .workspace-source:focus-visible { outline-offset: 2px; outline-color: var(--workspace-accent); }
+  .workspace-primary-button {
+    min-height: 2.65rem; padding: .4rem .8rem; border-radius: 2px;
+    background: #2c4f9e; color: #fff; font-size: .875rem; font-weight: 700;
+  }
+  .workspace-primary-button:hover { background: #203d81; }
+  .dark .workspace-primary-button { background: #afc3ff; color: #142541; }
+  .dark .workspace-primary-button:hover { background: #c4d2ff; }
+  .workspace-pane-title { color: var(--workspace-ink); font-weight: 700; }
+  .document-pair { display: grid; align-items: start; gap: 1rem; }
+  .workspace-result { border-block-start: 3px solid var(--workspace-accent); }
+  @container work (min-width: 54rem) {
+    .document-pair { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+    .document-pair .workspace-result pre { font-size: 1rem; }
+  }
+
+  .review-sources { display: grid; align-items: start; gap: .75rem; }
+  @container work (min-width: 39rem) {
+    .review-sources { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .review-sources > :last-child { grid-column: 1 / -1; }
+  }
+  .review-sources textarea { font-size: 1rem; }
+  .dark .review-packet-versions mark { background: #593733; }
+  .dark .review-packet-versions [data-version='after'] mark { background: #274b37; }
+  @media (max-width: 34rem) {
+    .workspace-navigation { flex-wrap: wrap; column-gap: .6rem; }
+    .workspace-guide { min-height: 2.5rem; }
+    .workspace-masthead-label { font-size: .72rem; }
+    .review-packet-versions { grid-template-columns: minmax(0, 1fr); }
+    .review-packet--result .review-packet-index { max-height: 10rem; }
   }
 }

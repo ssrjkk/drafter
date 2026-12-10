@@ -22,6 +22,7 @@ interface TabsProps {
   className?: string;
   variant?: 'pills' | 'line';
   children?: ReactNode;
+  actions?: ReactNode;
 }
 
 const TabsContext = createContext<string>('');
@@ -42,7 +43,7 @@ function getAccentClasses(color?: string) {
   return map ? `${map.active} ${map.border}` : 'bg-indigo-500/20 text-indigo-800 dark:text-indigo-200 border border-indigo-500/30';
 }
 
-export function Tabs({ tabs, activeTab, onChange, className = '', variant = 'pills', children }: TabsProps) {
+export function Tabs({ tabs, activeTab, onChange, className = '', variant = 'pills', children, actions }: TabsProps) {
   const groupId = useId();
 
   const handleKeyDown = useCallback(
@@ -72,8 +73,7 @@ export function Tabs({ tabs, activeTab, onChange, className = '', variant = 'pil
     [tabs, activeTab, onChange],
   );
 
-  return (
-    <TabsContext.Provider value={groupId}>
+  const tabList = (
       <div
         role="tablist"
         onKeyDown={handleKeyDown}
@@ -108,6 +108,11 @@ export function Tabs({ tabs, activeTab, onChange, className = '', variant = 'pil
           );
         })}
       </div>
+  );
+
+  return (
+    <TabsContext.Provider value={groupId}>
+      {actions ? <div className="workspace-navigation">{tabList}{actions}</div> : tabList}
       {children}
     </TabsContext.Provider>
   );

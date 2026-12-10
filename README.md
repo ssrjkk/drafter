@@ -19,6 +19,8 @@
 
 Live demo: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — the screenshot shows the editor before any task type or API key is selected.
 
+[See the requirements comparison screen](docs/screenshots/review.png). It compares revision IDs locally, without a model.
+
 </div>
 
 ---

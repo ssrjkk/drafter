@@ -11,7 +11,7 @@ test('review works without a model and the example cannot overwrite a working dr
     return route.abort();
   });
 
-  const toggle = page.getByText('Compare requirements', { exact: true });
+  const toggle = page.getByRole('tab', { name: 'Compare requirements', exact: true });
   await toggle.focus();
   await toggle.press('Enter');
   const previous = page.getByRole('textbox', { name: 'Previous requirements' });
@@ -20,7 +20,7 @@ test('review works without a model and the example cannot overwrite a working dr
   await previous.fill('R8: Keep the old slot.\nR9: An old rule.');
   await next.fill('R8: Keep the old slot.\nR10: A new rule.');
   await notes.fill('R8: Check after reload.');
-  const review = page.locator('details').filter({ has: previous });
+  const review = page.getByRole('region', { name: 'Compare requirements', exact: true });
   await expect(review.getByRole('button', { name: /^R8 Text unchanged$/ })).toBeVisible();
   await expect(review.getByRole('button', { name: /^R9 Requirement removed$/ })).toBeVisible();
   await expect(review.getByRole('button', { name: /^R10 New$/ })).toBeVisible();

@@ -53,13 +53,12 @@ export const ChatOutput = memo(function ChatOutput({
   }, [loading, output, outputRef]);
 
   return (
-    <section className="workspace-paper">
+    <section className="workspace-paper workspace-result">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className={`w-2.5 h-2.5 rounded-full ${loading ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+          <h3 className="workspace-pane-title">
             {loading ? t('chat.generating') : t('chat.output')}
-          </span>
+          </h3>
           {output && (
             <span className="text-xs text-gray-500">
               {t('chat.wordsGenerated', { count: String(outputWordCount) })}
@@ -101,7 +100,7 @@ export const ChatOutput = memo(function ChatOutput({
         className="max-h-[32rem] overflow-y-auto border-t border-(--workspace-border) px-0.5 pt-3 text-sm leading-relaxed"
       >
         {output ? (
-          <pre className={`whitespace-pre-wrap break-words leading-relaxed text-(--workspace-ink) ${monospace ? 'font-mono' : 'font-sans'}`}>
+          <pre className={`whitespace-pre-wrap wrap-anywhere leading-relaxed text-(--workspace-ink) ${monospace ? 'font-mono' : 'font-sans'}`}>
             {output}
             {loading && <StreamingCursor />}
           </pre>

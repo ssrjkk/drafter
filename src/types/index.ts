@@ -27,6 +27,6 @@ export interface ConversationMessage {
   created_at: string;
 }
 
-export type TabType = 'new' | 'history';
+export type TabType = 'new' | 'review' | 'history';
 
 export * from './memory';

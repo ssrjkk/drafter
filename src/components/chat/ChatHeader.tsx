@@ -28,7 +28,7 @@ export const ChatHeader = memo(function ChatHeader({
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('chat.taskDescription')}</h3>
+        <h3 className="workspace-pane-title">{t('chat.taskDescription')}</h3>
         <ContextPresets onSelect={onContextChange} currentContext={context} />
         <ProviderModelSelector />
       </div>

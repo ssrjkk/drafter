@@ -74,6 +74,7 @@ const messages: Record<Locale, NestedMessages> = {
       },
     },
     chat: {
+      reviewTab: 'Compare requirements',
       placeholder: 'Describe what you want QA to analyze...',
       send: 'Send',
       execute: 'Execute',
@@ -426,6 +427,7 @@ const messages: Record<Locale, NestedMessages> = {
       },
     },
     chat: {
+      reviewTab: 'Сравнение требований',
       placeholder: 'Опишите, что хотите проанализировать...',
       send: 'Отправить',
       execute: 'Выполнить',
@@ -778,6 +780,7 @@ const messages: Record<Locale, NestedMessages> = {
       },
     },
     chat: {
+      reviewTab: 'Порівняння вимог',
       placeholder: 'Опишіть, що хочете проаналізувати...',
       send: 'Надіслати',
       execute: 'Виконати',
