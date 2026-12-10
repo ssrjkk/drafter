@@ -5,19 +5,12 @@
  */
 
 import React, { createContext, useContext, useMemo, useRef, useState, useCallback, useEffect } from 'react';
-import type { Database } from 'sql.js';
-import { ProjectRepository, TaskRepository, MemoryRepository } from '../../data/repositories';
-import { ProjectUseCases, TaskUseCases, MemoryUseCases } from '../../domain/usecases';
 import { UnifiedAiService, createUnifiedAiService, type AiProvider, getDefaultModelForProvider } from '../../data/api';
 import { RateLimiter } from '../../lib/rateLimiter';
 import { SECURITY_CONFIG } from '../../config';
 
 interface UseCasesContext {
-  projectUseCases: ProjectUseCases;
-  taskUseCases: TaskUseCases;
-  memoryUseCases: MemoryUseCases;
   aiService: UnifiedAiService;
-  saveDb: () => void;
   currentProvider: AiProvider;
   setCurrentProvider: (provider: AiProvider) => void;
   apiKeys: Record<AiProvider, string>;
@@ -30,11 +23,9 @@ const UseCasesContext = createContext<UseCasesContext | null>(null);
 
 interface UseCasesProviderProps {
   children: React.ReactNode;
-  db: Database | null;
-  saveDb: () => void;
 }
 
-export function UseCasesProvider({ children, db, saveDb }: UseCasesProviderProps) {
+export function UseCasesProvider({ children }: UseCasesProviderProps) {
   const [aiService] = useState<UnifiedAiService>(() => createUnifiedAiService());
   const [currentProvider, setCurrentProvider] = useState<AiProvider>('claude');
   const [apiKeys, setApiKeys] = useState<Record<AiProvider, string>>({
@@ -69,53 +60,21 @@ export function UseCasesProvider({ children, db, saveDb }: UseCasesProviderProps
   }, [aiService]);
 
   useEffect(() => {
-    if (db) RateLimiter.init(SECURITY_CONFIG);
-  }, [db]);
+    RateLimiter.init(SECURITY_CONFIG);
+  }, []);
 
-  const useCases = useMemo(() => {
-    if (!db) return null;
-
-    const projectRepo = new ProjectRepository(db, saveDb);
-    const taskRepo = new TaskRepository(db, saveDb);
-    const memoryRepo = new MemoryRepository(db, saveDb);
-
-    const projectUseCases = new ProjectUseCases(projectRepo);
-    const taskUseCases = new TaskUseCases(taskRepo);
-    const memoryUseCases = new MemoryUseCases(memoryRepo);
-
-    return {
-      projectUseCases,
-      taskUseCases,
-      memoryUseCases,
-    };
-  }, [db, saveDb]);
-
-  const contextValue = useMemo(() => {
-    if (!useCases) return null;
-    return {
-      ...useCases,
-      aiService,
-      saveDb,
-      currentProvider,
-      setCurrentProvider: handleSetCurrentProvider,
-      apiKeys,
-      setApiKey: handleSetApiKey,
-      currentModel,
-      setCurrentModel: handleSetCurrentModel,
-    };
-  }, [
-    useCases,
+  const contextValue = useMemo(() => ({
     aiService,
-    saveDb,
     currentProvider,
-    handleSetCurrentProvider,
+    setCurrentProvider: handleSetCurrentProvider,
     apiKeys,
-    handleSetApiKey,
+    setApiKey: handleSetApiKey,
     currentModel,
-    handleSetCurrentModel,
+    setCurrentModel: handleSetCurrentModel,
+  }), [
+    aiService, currentProvider, handleSetCurrentProvider, apiKeys, handleSetApiKey,
+    currentModel, handleSetCurrentModel,
   ]);
-
-  if (!contextValue) return null;
 
   return React.createElement(
     UseCasesContext.Provider,
@@ -130,18 +89,6 @@ export function useUseCases() {
     throw new Error('useUseCases must be used within UseCasesProvider');
   }
   return context;
-}
-
-export function useProjectUseCases() {
-  return useUseCases().projectUseCases;
-}
-
-export function useTaskUseCases() {
-  return useUseCases().taskUseCases;
-}
-
-export function useMemoryUseCases() {
-  return useUseCases().memoryUseCases;
 }
 
 export interface RetryInfo {

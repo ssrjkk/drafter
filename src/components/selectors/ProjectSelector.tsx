@@ -17,7 +17,7 @@ interface ProjectSelectorProps {
   projects: Project[];
   selectedProject: number | null;
   onSelect: (id: number) => void;
-  onCreate: (name: string) => void;
+  onCreate: (name: string) => boolean | void | Promise<boolean>;
   onDelete: (id: number) => void;
   onSaveMemory: (memory: string) => void;
   memory: string;
@@ -36,6 +36,7 @@ export function ProjectSelector({
 }: ProjectSelectorProps) {
   const [showNew, setShowNew] = useState(false);
   const [projectName, setProjectName] = useState("");
+  const [creating, setCreating] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
   const [localMemory, setLocalMemory] = useState(memory);
   const parentRef = useRef<HTMLDivElement>(null);
@@ -51,16 +52,24 @@ export function ProjectSelector({
     overscan: 3,
   });
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
+    if (creating) return;
     const result = validate(ProjectSchema, { name: projectName.trim() });
     if (!result.success) {
       setNameError(result.error);
       return;
     }
     setNameError(null);
-    onCreate((result.data as { name: string }).name);
-    setProjectName("");
-    setShowNew(false);
+    setCreating(true);
+    try {
+      const saved = await onCreate((result.data as { name: string }).name);
+      if (saved !== false) {
+        setProjectName("");
+        setShowNew(false);
+      }
+    } finally {
+      setCreating(false);
+    }
   };
 
   const handleMemoryChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -95,7 +104,7 @@ export function ProjectSelector({
             {nameError && (
               <p className="text-xs text-amber-400 animate-slideUp">{nameError}</p>
             )}
-            <RippleButton onClick={handleCreate} className="w-full !text-xs">
+            <RippleButton onClick={handleCreate} disabled={creating} className="w-full !text-xs">
               {t('project.create')}
             </RippleButton>
           </div>

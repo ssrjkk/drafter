@@ -68,6 +68,22 @@ describe('QaAgent', () => {
     expect(result.iterations).toBe(2);
   });
 
+  it('does not start a tool after a cancelled model response arrives', async () => {
+    const agent = new QaAgent(mockCodebase, mockAiService);
+    const controller = new AbortController();
+    mockAiService.executeWithRetry.mockImplementationOnce(async () => {
+      controller.abort();
+      return {
+        success: true,
+        output: '```tool\n{"name":"read_file","input":{"path":"src/utils.ts"}}\n```',
+      };
+    });
+
+    const result = await agent.run('Read the source file', { signal: controller.signal });
+    expect(mockCodebase.readFile).not.toHaveBeenCalled();
+    expect(result.output).toMatch(/cancelled/i);
+  });
+
   it('returns text response when no tool is needed', async () => {
     const agent = new QaAgent(mockCodebase , mockAiService );
 

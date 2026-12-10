@@ -49,6 +49,20 @@ jobs:
           path: dist/
           retention-days: 7
 
+      - name: Build Pages bundle
+        if: github.event_name == 'push'
+        run: |
+          npx vite build --outDir dist-pages
+          cp -r docs/landing dist-pages/landing
+        env:
+          VITE_BASE: /drafter/
+
+      - name: Upload Pages artifact
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist-pages/
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -116,3 +130,23 @@ jobs:
           tags: drafter:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: [quality, e2e, lighthouse, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

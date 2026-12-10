@@ -8,6 +8,7 @@
 import type { AiProvider, ApiResult } from './types';
 import { PROVIDER_MODELS, getDefaultModelForProvider, getVisionProviders, getDefaultApiUrl } from './types';
 import { CircuitBreaker } from '../../lib/circuitBreaker';
+import { ABORT_ERROR } from './requestUtils';
 
 export interface UnifiedAiService {
   execute(options: {
@@ -133,6 +134,7 @@ class UnifiedAiServiceImpl implements UnifiedAiService {
   private services = new Map<AiProvider, LazyService>();
   private currentProvider: AiProvider = 'claude';
   private currentApiKey = '';
+  private currentModel = getDefaultModelForProvider('claude').id;
   private circuitBreakers: Map<AiProvider, CircuitBreaker> = new Map();
 
   constructor() {
@@ -165,9 +167,8 @@ class UnifiedAiServiceImpl implements UnifiedAiService {
    * service was constructed with.
    */
   private syncServiceConfig(service: LazyService): void {
-    if (typeof service.setApiKey === 'function') {
-      service.setApiKey(this.currentApiKey);
-    }
+    service.setApiKey?.(this.currentApiKey);
+    service.setModel(this.currentModel);
   }
 
   setProvider(provider: AiProvider, apiKey?: string, model?: string): void {
@@ -175,14 +176,9 @@ class UnifiedAiServiceImpl implements UnifiedAiService {
     // Always assign, even for '' — keeping the previous provider's key here
     // would ship it to a different origin on the next request.
     this.currentApiKey = apiKey ?? '';
-    const resolvedModel = model ?? getDefaultModelForProvider(provider).id;
+    this.currentModel = model ?? getDefaultModelForProvider(provider).id;
     const svc = this.services.get(provider);
-    if (svc) {
-      if (typeof svc.setApiKey === 'function') {
-        svc.setApiKey(this.currentApiKey);
-      }
-      svc.setModel(resolvedModel);
-    }
+    if (svc) this.syncServiceConfig(svc);
   }
 
   getProvider(): AiProvider {
@@ -198,6 +194,7 @@ class UnifiedAiServiceImpl implements UnifiedAiService {
   }
 
   setModel(model: string): void {
+    this.currentModel = model;
     const svc = this.services.get(this.currentProvider);
     if (svc) {
       svc.setModel(model);
@@ -265,13 +262,15 @@ class UnifiedAiServiceImpl implements UnifiedAiService {
     options: Parameters<LazyService[typeof method]>[0],
   ): Promise<ApiResult> {
     const provider = this.currentProvider;
+    if (options.signal?.aborted) return { success: false, error: ABORT_ERROR };
     const service = await this.ensureService(provider);
-    this.syncServiceConfig(service);
     // The provider may have switched while the dynamic import was in flight;
     // never send the previous provider's key to the new provider's origin.
     if (provider !== this.currentProvider) {
       return { success: false, error: 'Request superseded: provider changed' };
     }
+    if (options.signal?.aborted) return { success: false, error: ABORT_ERROR };
+    this.syncServiceConfig(service);
     try {
       return await service[method](this.buildExecuteOpts(options));
     } catch (err) {

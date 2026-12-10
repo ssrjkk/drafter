@@ -20,7 +20,7 @@ interface SidebarProps {
   projects: Project[];
   selectedProject: number | null;
   onSelectProject: (id: number | null) => void;
-  onCreateProject: (name: string) => void;
+  onCreateProject: (name: string) => Promise<boolean>;
   onDeleteProject: (id: number) => void;
   onSaveMemory: (memory: string) => void;
   currentMemory: string;
@@ -29,11 +29,13 @@ interface SidebarProps {
   onSetApiKey: () => void;
   isOnline: boolean;
   isDbReady: boolean;
+  saving?: boolean;
+  saveFailed?: boolean;
   memoryEntries: MemoryEntry[];
   onAddMemoryEntry: (entry: Omit<MemoryEntry, 'id' | 'created_at' | 'updated_at'>) => void;
   onDeleteMemoryEntry: (id: number) => void;
   onUpdateMemoryEntry: (id: number, updates: Partial<MemoryEntry>) => void;
-  onSync: () => Promise<void>;
+  onSync: () => Promise<boolean>;
   onExportProject: (project: Project) => string;
   onImportProject: (data: string) => Promise<boolean>;
 }
@@ -51,6 +53,8 @@ export const Sidebar = memo(function Sidebar({
   onSetApiKey,
   isOnline,
   isDbReady,
+  saving = false,
+  saveFailed = false,
   memoryEntries,
   onAddMemoryEntry,
   onDeleteMemoryEntry,
@@ -148,13 +152,12 @@ export const Sidebar = memo(function Sidebar({
       <CloudSync
         onSync={onSync}
         projectsCount={projects.length}
-        canSync={isOnline && apiKeyValid}
-        projects={projects}
-        memoryEntries={memoryEntries}
+        canSync={isDbReady}
       />
 
       <ErrorBoundary>
         <TeamFeatures
+          key={currentProj?.id ?? 'no-project'}
           currentProject={currentProj || null}
           onExportForTeam={onExportProject}
           onImportFromTeam={onImportProject}
@@ -163,8 +166,8 @@ export const Sidebar = memo(function Sidebar({
 
       <RateLimitBar remaining={rateLimitInfo.remaining} />
 
-      {isDbReady && selectedProject && (
-        <SaveIndicator saving={false} />
+      {isDbReady && selectedProject && !saveFailed && (
+        <SaveIndicator saving={saving} />
       )}
     </div>
   );

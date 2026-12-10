@@ -187,6 +187,83 @@ describe('CloudSyncService', () => {
     });
   });
 
+  it('preserves same-name projects with overlapping SQLite IDs and remaps each project’s memory', async () => {
+    const first = { ...mockProjects[0]!, sync_id: 'first-project', name: 'QA' };
+    const second = { ...mockProjects[0]!, sync_id: 'second-project', name: 'QA' };
+    const firstMemory = { ...mockEntries[0]!, sync_id: 'first-entry' };
+    const secondMemory = { ...mockEntries[0]!, sync_id: 'second-entry' };
+    await svc.syncToLocal([first], [firstMemory]);
+    expect(await svc.syncToCloud([second], [secondMemory])).toBe(true);
+    expect(await svc.syncToCloud([second], [secondMemory])).toBe(true);
+
+    const snapshot = await svc.syncFromCloud();
+    expect(snapshot?.projects).toHaveLength(2);
+    expect(snapshot?.memoryEntries).toHaveLength(2);
+    for (const [project, entry] of [[first, firstMemory], [second, secondMemory]] as const) {
+      const mergedProject = snapshot?.projects.find(p => p.sync_id === project.sync_id);
+      const mergedEntry = snapshot?.memoryEntries.find(e => e.sync_id === entry.sync_id);
+      expect(mergedEntry?.project_id).toBe(mergedProject?.id);
+    }
+  });
+
+  it('prefers newer versions of the same persistent IDs, even if local IDs differ', async () => {
+    const project = { ...mockProjects[0]!, sync_id: 'shared-project' };
+    const entry = { ...mockEntries[0]!, sync_id: 'shared-entry' };
+    await svc.syncToLocal(
+      [{ ...project, id: 8, name: 'Newest name', updated_at: '2026-01-01 14:00:00' }],
+      [{ ...entry, id: 9, project_id: 8, value: 'Newest value', updated_at: '2026-01-01T14:00:00Z' }],
+    );
+    expect(await svc.syncToCloud([project], [entry])).toBe(true);
+    const snapshot = await svc.syncFromCloud();
+    expect(snapshot?.projects).toEqual([expect.objectContaining({ id: project.id, name: 'Newest name' })]);
+    expect(snapshot?.memoryEntries).toEqual([expect.objectContaining({ project_id: project.id, value: 'Newest value' })]);
+  });
+
+  it('never uploads when the remote snapshot could not be read', async () => {
+    await svc.configure({ provider: 'firebase', url: 'https://snapshot.example.test', apiKey: 'fake' });
+    const fetchMock = vi.fn(async () => new Response(null, { status: 403 }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      expect(await svc.syncToCloud(mockProjects, mockEntries)).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledWith(expect.any(URL), expect.not.objectContaining({ method: 'PUT' }));
+      expect(svc.getStatus()).toMatchObject({ status: 'error' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('requires and honors a version guard before writing a remote snapshot', async () => {
+    await svc.configure({ provider: 'firebase', url: 'https://snapshot.example.test', apiKey: 'fake' });
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('null'))
+      .mockResolvedValueOnce(new Response('null', { headers: { ETag: '"initial"' } }))
+      .mockResolvedValueOnce(new Response(null, { status: 412 }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      expect(await svc.syncToCloud(mockProjects, mockEntries)).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(await svc.syncToCloud(mockProjects, mockEntries)).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(new Headers(fetchMock.mock.calls[2]?.[1]?.headers).get('If-Match')).toBe('"initial"');
+      expect(svc.getStatus().error).toContain('changed on another device');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('takes a fresh local snapshot without restoring deleted projects', async () => {
+    await svc.syncToLocal(mockProjects, mockEntries);
+    expect(await svc.saveFreshLocalSnapshot(async () => ({ projects: [], memoryEntries: [] }))).toBe(true);
+    expect(await svc.syncFromCloud()).toEqual({ projects: [], memoryEntries: [] });
+  });
+
+  it('preserves an unreadable local snapshot rather than replacing it', async () => {
+    localStorage.setItem(KEYS.syncBackup, 'broken');
+    expect(await svc.syncToCloud(mockProjects, mockEntries)).toBe(false);
+    expect(localStorage.getItem(KEYS.syncBackup)).toBe('broken');
+  });
+
   describe('syncFromCloud', () => {
     it('returns null if no local backup', async () => {
       const result = await svc.syncFromCloud();
@@ -205,7 +282,7 @@ describe('CloudSyncService', () => {
   describe('generateShareLink / parseShareLink', () => {
     it('round-trips data', () => {
       const link = svc.generateShareLink(mockProjects, mockEntries);
-      expect(link).toContain('?share=');
+      expect(link).toContain('#share=');
       const parsed = svc.parseShareLink(link);
       expect(parsed).not.toBeNull();
       expect(parsed!.projects).toEqual(mockProjects);

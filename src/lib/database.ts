@@ -101,9 +101,41 @@ export class DatabaseService {
     return true;
   }
 
-  updateProjectMemory(id: number, memory: string): void {
-    this.safeRun("UPDATE projects SET memory = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", [memory, id]);
+  updateProjectMemory(id: number, memory: string): boolean {
+    if (!this.getProject(id)) return false;
+    if (!this.safeRun("UPDATE projects SET memory = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", [memory, id])) return false;
     this.saveDb();
+    return true;
+  }
+
+  async clearSessionHistory(projectId: number): Promise<boolean> {
+    return this.execTransaction([
+      () => this.db.run("DELETE FROM screenshots WHERE task_id IN (SELECT id FROM tasks WHERE project_id = ?)", [projectId]),
+      () => this.db.run("UPDATE memory_entries SET source_task_id = NULL WHERE source_task_id IN (SELECT id FROM tasks WHERE project_id = ?)", [projectId]),
+      () => this.db.run("DELETE FROM tasks WHERE project_id = ?", [projectId]),
+      () => this.db.run("DELETE FROM conversation_history WHERE project_id = ?", [projectId]),
+    ]);
+  }
+
+  async importProjectSnapshot(
+    project: Pick<Project, 'name' | 'description' | 'memory'>,
+    entries: Array<Pick<MemoryEntry, 'category' | 'key' | 'value' | 'confidence'>>,
+  ): Promise<number> {
+    let id = -1;
+    const success = await this.execTransaction([
+      () => {
+        this.db.run("INSERT INTO projects (name, description, memory) VALUES (?, ?, ?)", [
+          project.name, project.description ?? '', project.memory ?? '',
+        ]);
+        id = Number(this.db.exec("SELECT last_insert_rowid()")[0]?.values[0]?.[0] ?? -1);
+        if (id <= 0) throw new Error('Failed to create imported project');
+      },
+      ...entries.map(entry => () => this.db.run(
+        "INSERT INTO memory_entries (project_id, category, key, value, confidence) VALUES (?, ?, ?, ?, ?)",
+        [id, entry.category, entry.key, entry.value, entry.confidence],
+      )),
+    ]);
+    return success ? id : -1;
   }
 
   async deleteProject(id: number): Promise<boolean> {
@@ -219,9 +251,10 @@ export class DatabaseService {
     return true;
   }
 
-  deleteMemoryEntry(id: number): void {
-    this.safeRun("DELETE FROM memory_entries WHERE id = ?", [id]);
+  deleteMemoryEntry(id: number): boolean {
+    if (!this.safeRun("DELETE FROM memory_entries WHERE id = ?", [id])) return false;
     this.saveDb();
+    return true;
   }
 
   searchMemoryEntries(projectId: number, searchTerm: string): MemoryEntry[] {

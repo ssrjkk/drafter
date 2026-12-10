@@ -66,9 +66,22 @@ async function deriveLsAesKey(passphrase: CryptoKey): Promise<CryptoKey> {
 
 export interface StorageProvider {
   save(data: Uint8Array): Promise<void>;
-  load(): Promise<Uint8Array | null>;
+  load(strict?: boolean): Promise<Uint8Array | null>;
+  saveIfUnchanged(data: Uint8Array, expected: Uint8Array | null): Promise<boolean>;
   clear(): Promise<void>;
   getSize(): Promise<number>;
+}
+
+export function sameSnapshot(a: Uint8Array | null, b: Uint8Array | null): boolean {
+  return a === b || (a !== null && b !== null && a.length === b.length &&
+    a.every((value, index) => value === b[index]));
+}
+
+function readSnapshot(value: unknown): Uint8Array | null {
+  if (value === undefined || value === null) return null;
+  if (value instanceof Uint8Array) return value;
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  throw new Error('Unexpected database snapshot format');
 }
 
 export class IndexedDBStorage implements StorageProvider {
@@ -101,7 +114,7 @@ export class IndexedDBStorage implements StorageProvider {
 
       request.onsuccess = () => {
         this.db = request.result;
-        this.db.onclose = () => { this.db = null; };
+        this.db.onclose = () => { this.db = null; this.initPromise = null; };
         resolve(this.db);
       };
 
@@ -114,31 +127,60 @@ export class IndexedDBStorage implements StorageProvider {
     });
   }
 
-  async save(data: Uint8Array): Promise<void> {
+  private async write(data: Uint8Array, expected?: Uint8Array | null): Promise<boolean> {
     const db = await this.getDb();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      const request = store.put(data, DB_KEY);
+      let written = false;
+      let failure: unknown;
+      tx.onabort = () => reject(failure ?? tx.error ?? new Error('IndexedDB write aborted'));
+      tx.oncomplete = () => resolve(written);
 
-      request.onerror = () => reject(new Error('Failed to save to IndexedDB'));
-      request.onsuccess = () => resolve();
+      const put = () => {
+        store.put(data, DB_KEY);
+        written = true;
+      };
+      if (expected === undefined) {
+        put();
+      } else {
+        const read = store.get(DB_KEY);
+        read.onsuccess = () => {
+          try {
+            if (sameSnapshot(readSnapshot(read.result), expected)) put();
+          } catch (err) {
+            failure = err;
+            tx.abort();
+          }
+        };
+      }
     });
   }
 
-  async load(): Promise<Uint8Array | null> {
+  async save(data: Uint8Array): Promise<void> {
+    await this.write(data);
+  }
+
+  saveIfUnchanged(data: Uint8Array, expected: Uint8Array | null): Promise<boolean> {
+    return this.write(data, expected);
+  }
+
+  async load(strict = false): Promise<Uint8Array | null> {
     try {
       const db = await this.getDb();
-      return new Promise((resolve, reject) => {
+      return await new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readonly');
         const store = tx.objectStore(STORE_NAME);
         const request = store.get(DB_KEY);
 
-        request.onerror = () => reject(new Error('Failed to load from IndexedDB'));
-        request.onsuccess = () => resolve(request.result || null);
+        tx.onabort = () => reject(tx.error ?? new Error('IndexedDB read aborted'));
+        request.onsuccess = () => {
+          try { resolve(readSnapshot(request.result)); } catch (err) { reject(err); }
+        };
       });
     } catch (err) {
       ErrorService.reportAsync(ErrorCode.STORAGE_LOAD, err);
+      if (strict) throw err;
       return null;
     }
   }
@@ -168,6 +210,7 @@ export class IndexedDBStorage implements StorageProvider {
     if (this.db) {
       this.db.close();
       this.db = null;
+      this.initPromise = null;
     }
   }
 }
@@ -203,18 +246,30 @@ export class LocalStorageFallback implements StorageProvider {
     }
   }
 
-  async load(): Promise<Uint8Array | null> {
+  async saveIfUnchanged(data: Uint8Array, expected: Uint8Array | null): Promise<boolean> {
+    // LocalStorage has no atomic compare-and-set; don't risk silent overwrite
+    // in environments that cannot coordinate writers across tabs.
+    if (!navigator.locks) throw new Error('Safe local database writes require Web Locks');
+    return navigator.locks.request('drafter-local-db-write', async () => {
+      if (!sameSnapshot(await this.load(true), expected)) return false;
+      await this.save(data);
+      return true;
+    });
+  }
+
+  async load(strict = false): Promise<Uint8Array | null> {
     let saved: string | null = null;
     try {
       saved = localStorage.getItem(DB_KEY);
-    } catch {
+    } catch (err) {
+      if (strict) throw err;
       return null;
     }
-    if (!saved) return null;
+    if (saved === null) return null;
 
     try {
       const combined = base64ToArrayBuffer(saved);
-      if (combined.byteLength < 12) return null;
+      if (combined.byteLength < 28) throw new Error('Invalid encrypted database snapshot');
       const iv = new Uint8Array(combined.slice(0, 12));
       const ciphertext = combined.slice(12);
       const passphrase = await getLsCryptoKey();
@@ -223,6 +278,7 @@ export class LocalStorageFallback implements StorageProvider {
       return new Uint8Array(decrypted);
     } catch (err) {
       ErrorService.reportAsync(ErrorCode.DECRYPT, err);
+      if (strict) throw err;
       return null;
     }
   }

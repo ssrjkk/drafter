@@ -144,7 +144,12 @@ function AppInner() {
             </button>
           </div>
         ) : db.isDbReady ? (
-          <UseCasesProvider db={db.db} saveDb={db.saveDb}>
+          <UseCasesProvider>
+            {db.writeError && (
+              <p role="alert" className="mb-4 rounded-lg bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">
+                {db.writeError}
+              </p>
+            )}
             <AppContent db={db} />
           </UseCasesProvider>
         ) : (

@@ -12,6 +12,8 @@ import { QaAgent } from '../data/agent';
 import { ErrorService } from '../lib/errorService';
 import { redactSecrets } from '../data/api/requestUtils';
 import { SECURITY_CONFIG } from '../config';
+import { LIMITS } from '../lib/constants';
+import type { AgentStep } from '../data/agent/types';
 import type { CodebaseProvider } from '../data/codebase/CodebaseProvider';
 import type { useDatabase } from './useDatabase';
 
@@ -26,165 +28,160 @@ export function useExecution(
   const setError = useAppStore((s) => s.setError);
   const setOutput = useAppStore((s) => s.setOutput);
   const setAgentSteps = useAppStore((s) => s.setAgentSteps);
-  const addAgentStep = useAppStore((s) => s.addAgentStep);
   const addSession = useAppStore((s) => s.addSession);
   const resetTask = useAppStore((s) => s.resetTask);
   const { execute: executeApi, abort: abortApi } = useClaudeApi();
   const { aiService } = useUseCases();
   const { createTask, getProject } = db;
-  const agentRef = useRef<QaAgent | null>(null);
-  const isExecutingRef = useRef(false);
-  /**
-   * Incremented on every run and on every reset. The agent loop has no
-   * cancellation signal of its own, so a cancelled run used to resolve later
-   * and persist its truncated output over whatever the user had moved on to.
-   */
-  const generationRef = useRef(0);
+  const activeRun = useRef<{
+    projectId: number | null;
+    taskType: string;
+    controller: AbortController;
+    agent?: QaAgent;
+  } | null>(null);
 
-  const invalidateGeneration = useCallback(() => {
-    generationRef.current++;
-  }, []);
+  const cancelRun = useCallback(() => {
+    const run = activeRun.current;
+    activeRun.current = null;
+    if (!run) return;
+    run.controller.abort();
+    run.agent?.abort();
+    abortApi();
+    setIsLoading(false);
+  }, [abortApi, setIsLoading]);
 
   useEffect(() => {
-    // Invalidating on unmount discards any in-flight run, so a late resolution
-    // cannot write a partial result into the database.
+    const unsubscribe = useAppStore.subscribe((state, previous) => {
+      if (!activeRun.current) return;
+      if (state.selectedProject !== previous.selectedProject || state.selectedTask !== previous.selectedTask) {
+        // Don't leave chunks from the previous selection visible in the next one.
+        setOutput('');
+        setAgentSteps([]);
+        setError(null);
+      }
+    });
     return () => {
-      invalidateGeneration();
-      agentRef.current?.abort();
-      abortApi();
+      unsubscribe();
+      cancelRun();
     };
-  }, [abortApi, invalidateGeneration]);
-
-  const saveResult = useCallback((output: string, context: string) => {
-    const s = useAppStore.getState();
-    if (!selectedProject || !s.selectedTask || !output) return;
-    createTask({
-      projectId: selectedProject,
-      taskType: s.selectedTask,
-      // Never persist an over-length context: it would be reloaded and
-      // re-sent verbatim on the next run.
-      context: context.slice(0, SECURITY_CONFIG.maxContextLength),
-      output,
-    });
-    addSession({
-      task_type: s.selectedTask,
-      context: context.slice(0, SECURITY_CONFIG.maxContextLength),
-      output,
-      created_at: new Date().toISOString(),
-    });
-  }, [selectedProject, createTask, addSession]);
+  }, [cancelRun, setAgentSteps, setError, setOutput]);
 
   const handleExecute = useCallback(async () => {
-    if (isExecutingRef.current) return;
+    if (activeRun.current) return;
     const s = useAppStore.getState();
     if (!s.selectedTask || !s.apiKey) return;
     if (s.mode === 'agent' && !codebaseProvider) return;
 
-    // The documented 10k limit was only enforced as a textarea `maxLength`;
-    // a session reloaded from SQLite bypassed it entirely and was shipped
-    // to the provider verbatim.
     const context = s.context.slice(0, SECURITY_CONFIG.maxContextLength);
+    const run = {
+      projectId: selectedProject,
+      taskType: s.selectedTask,
+      controller: new AbortController(),
+      agent: s.mode === 'agent' && codebaseProvider ? new QaAgent(codebaseProvider, aiService) : undefined,
+    };
+    activeRun.current = run;
+    const current = () => activeRun.current === run;
+    const showingRun = () => {
+      const state = useAppStore.getState();
+      return current() && state.selectedProject === run.projectId && state.selectedTask === run.taskType;
+    };
+    let outputSoFar = '';
+    let steps: AgentStep[] = [];
+    const onChunk = (chunk: string) => {
+      if (!current()) return;
+      outputSoFar += chunk;
+      if (showingRun()) setOutput(outputSoFar);
+    };
+    const reportFailure = (error: unknown) => {
+      if (!current()) return;
+      const message = redactSecrets(error instanceof Error ? error.message : String(error));
+      if (showingRun()) setError(message);
+      ErrorService.report(run.agent ? 'AGENT_EXECUTION' : 'API_EXECUTION', message, { task: run.taskType });
+    };
+    const saveResult = async (output: string) => {
+      if (!current() || !output) return;
+      if (showingRun()) setOutput(output);
+      if (run.projectId === null) return;
+      const saved = await createTask({
+        projectId: run.projectId,
+        taskType: run.taskType,
+        context,
+        output,
+      });
+      if (saved === false) {
+        reportFailure('The result could not be saved to the project history.');
+        return;
+      }
+      // History belongs to a project, not to the currently selected task.
+      if (current() && useAppStore.getState().selectedProject === run.projectId) {
+        addSession({ task_type: run.taskType, context, output, created_at: new Date().toISOString() });
+      }
+    };
 
-    // Sync provider and model from store to aiService
-    aiService.setProvider(s.provider, s.apiKey, s.model);
-
-    const generation = ++generationRef.current;
-    isExecutingRef.current = true;
+    setIsLoading(true);
+    setError(null);
+    setOutput('');
+    setAgentSteps([]);
     performance.mark('execute:start');
     try {
-      if (s.mode === 'agent' && codebaseProvider) {
-        setIsLoading(true);
-        setError(null);
-        setOutput('');
-        setAgentSteps([]);
-
-        const agent = new QaAgent(codebaseProvider, aiService);
-        agentRef.current = agent;
-
-        try {
-          const result = await agent.run(context, {
-            onChunk: (chunk) => {
-              if (generation !== generationRef.current) return;
-              setOutput((prev) => prev + chunk);
-            },
-            onStep: (step) => {
-              if (generation !== generationRef.current) return;
-              addAgentStep(step);
-            },
-          });
-
-          // Superseded by Reset/unmount: do not persist a partial answer.
-          if (generation !== generationRef.current) return;
-          if (result.output) {
-            saveResult(result.output, context);
-          }
-        } catch (err) {
-          if (generation !== generationRef.current) return;
-          const msg = err instanceof Error ? err.message : 'Unknown error';
-          setError(redactSecrets(msg));
-          ErrorService.report('AGENT_EXECUTION', redactSecrets(msg), { mode: 'agent' });
-        } finally {
-          if (generation === generationRef.current) {
-            setIsLoading(false);
-            isExecutingRef.current = false;
-          }
-          agentRef.current = null;
-        }
+      aiService.setProvider(s.provider, s.apiKey, s.model);
+      if (run.agent) {
+        const result = await run.agent.run(context, {
+          signal: run.controller.signal,
+          onChunk,
+          onStep: (step) => {
+            if (!current()) return;
+            steps = [...steps, step].slice(-LIMITS.maxAgentSteps);
+            if (showingRun()) setAgentSteps(steps);
+          },
+        });
+        await saveResult(result.output);
         return;
       }
 
       let systemPrompt = QA_SYSTEM_PROMPT;
       let userPrompt = context;
-
-      if (s.selectedTask === 'screenshot_analysis' && s.screenshotBase64) {
+      const screenshot = run.taskType === 'screenshot_analysis' ? s.screenshotBase64 : null;
+      if (screenshot) {
         systemPrompt = SCREENSHOT_SYSTEM_PROMPT;
       } else {
-        const project = selectedProject ? getProject(selectedProject) : undefined;
-        const { system, user } = buildPrompt(s.selectedTask, context, project?.memory);
-        systemPrompt = system;
-        userPrompt = user;
+        const project = run.projectId !== null ? getProject(run.projectId) : undefined;
+        const prompt = buildPrompt(run.taskType, context, project?.memory);
+        systemPrompt = prompt.system;
+        userPrompt = prompt.user;
       }
 
       const result = await executeApi({
         apiKey: s.apiKey,
         systemPrompt,
         userMessage: userPrompt,
-        screenshotBase64: s.screenshotBase64,
-        onChunk: (chunk) => {
-          if (generation !== generationRef.current) return;
-          setOutput((prev) => prev + chunk);
-        },
+        screenshotBase64: screenshot,
+        taskType: run.taskType,
+        onChunk,
       });
-
-      if (generation !== generationRef.current) return;
-      if (result.success && result.output) {
-        setOutput(result.output);
-        saveResult(result.output, context);
+      if (!current()) return;
+      if (!result.success) {
+        reportFailure(result.error || 'The provider did not complete the request.');
+      } else if (result.output) {
+        await saveResult(result.output);
       }
-    } catch (err) {
-      if (generation !== generationRef.current) return;
-      const msg = redactSecrets(err instanceof Error ? err.message : 'Unknown error');
-      setError(msg);
-      ErrorService.report('API_EXECUTION', msg, { task: s.selectedTask });
+    } catch (error) {
+      reportFailure(error);
     } finally {
-      if (generation === generationRef.current) {
+      // A previous run resolving after Reset must not clear the new run's state.
+      if (current()) {
+        activeRun.current = null;
         setIsLoading(false);
-        isExecutingRef.current = false;
         performance.mark('execute:end');
         performance.measure('execute', 'execute:start', 'execute:end');
       }
     }
-  }, [selectedProject, executeApi, getProject, codebaseProvider, aiService, setIsLoading, setError, setOutput, setAgentSteps, addAgentStep, saveResult]);
+  }, [selectedProject, executeApi, getProject, createTask, codebaseProvider, aiService, setIsLoading, setError, setOutput, setAgentSteps, addSession]);
 
   const handleReset = useCallback(() => {
-    // Invalidate the in-flight run before aborting it, so its late resolution
-    // is discarded rather than saved.
-    invalidateGeneration();
-    agentRef.current?.abort();
-    abortApi();
-    isExecutingRef.current = false;
+    cancelRun();
     resetTask();
-  }, [abortApi, resetTask, invalidateGeneration]);
+  }, [cancelRun, resetTask]);
 
   return {
     handleExecute,

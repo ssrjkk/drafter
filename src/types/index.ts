@@ -1,4 +1,6 @@
 export interface Project {
+  /** Stable across databases; optional only for legacy imports. */
+  sync_id?: string;
   id: number;
   name: string;
   description?: string;

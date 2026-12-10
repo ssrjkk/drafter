@@ -6,14 +6,14 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import initSqlJs from 'sql.js/dist/sql-wasm.js';
-import type { Database } from 'sql.js';
+import type { Database, SqlJsStatic } from 'sql.js';
 import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import { DatabaseService } from '../lib/database';
-import { createStorageProvider } from '../lib/storage';
+import { createStorageProvider, sameSnapshot, type StorageProvider } from '../lib/storage';
 import { runMigrations, getSchemaVersion, LATEST_SCHEMA_VERSION } from '../lib/migrations';
 import { arrayBufferToBase64, base64ToArrayBuffer } from '../lib/base64';
 import { ErrorService } from '../lib/errorService';
-import { ErrorCode, STORAGE_KEYS, LIMITS } from '../lib/constants';
+import { ErrorCode, STORAGE_KEYS } from '../lib/constants';
 import type { Project } from '../types';
 import type { MemoryEntry } from '../types/memory';
 
@@ -48,248 +48,211 @@ function clearRecoverySnapshot(): void {
   } catch { /* storage unavailable */ }
 }
 
+const DB_UPDATES = 'drafter-database-updates';
+const MAX_WRITE_ATTEMPTS = 12;
+
+interface DatabaseRuntime {
+  sql: SqlJsStatic;
+  storage: StorageProvider;
+}
+
 export function useDatabase() {
-  const [dbService, setDbService] = useState<DatabaseService | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [isDbReady, setIsDbReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [db, setDb] = useState<Database | null>(null);
-  const dbRef = useRef<Database | null>(null);
+  const [writeError, setWriteError] = useState<string | null>(null);
+  const [pending, setPending] = useState(0);
   const [dbVersion, setDbVersion] = useState(0);
+  const [externalRevision, setExternalRevision] = useState(0);
+  const databaseRef = useRef<Database | null>(null);
+  const snapshotRef = useRef<Uint8Array | null>(null);
+  const runtimeRef = useRef<DatabaseRuntime | null>(null);
+  const channelRef = useRef<BroadcastChannel | null>(null);
+  const queueRef = useRef<Promise<void>>(Promise.resolve());
 
-  const saveDb = useCallback(async () => {
-    if (!db) return;
-    try {
-      const exported = db.export();
-      const storage = await createStorageProvider();
-      await storage.save(exported);
-    } catch (err) {
-      const msg = `Failed to save database: ${err instanceof Error ? err.message : String(err)}`;
-      setError(msg);
-      ErrorService.reportAsync(ErrorCode.DB_SAVE, err);
-    }
-  }, [db]);
+  const enqueue = useCallback(<T,>(operation: () => Promise<T>): Promise<T> => {
+    const result = queueRef.current.then(operation);
+    queueRef.current = result.then(() => {}, () => {});
+    return result;
+  }, []);
 
-  useEffect(() => {
-    let saveTimeout: ReturnType<typeof setTimeout> | null = null;
-    let mounted = true;
-
-    const initDb = async () => {
-      try {
-        performance.mark('db:init:start');
-        // И глина, и .wasm берутся из одного и того же установленного пакета: `?url`
-        // отдаёт собрarт с хэшем в имени. Раньше wasm лежал копией в public/, и после
-        // обновления sql.js глина осталась новая, а бинарь — старый (наборы экспортов
-        // не совпали, старт падал с «X is not a function»).
-        const SQL = await initSqlJs({ locateFile: () => sqlWasmUrl });
-        const storage = await createStorageProvider();
-
-        let database: Database;
-        let corrupted = false;
-        const savedData = await storage.load();
-
-        if (savedData) {
-          try {
-            database = new SQL.Database(savedData);
-          } catch {
-            corrupted = true;
-            const bytes = tryLoadRecoverySnapshot();
-            if (bytes) {
-              try {
-                database = new SQL.Database(bytes);
-                await storage.save(database.export());
-              } catch {
-                database = new SQL.Database();
-              }
-            } else {
-              database = new SQL.Database();
-            }
-          }
-        } else {
-          database = new SQL.Database();
-        }
-
-        const needsMigration = getSchemaVersion(database) < LATEST_SCHEMA_VERSION;
-        if (needsMigration) writeRecoverySnapshot(database.export());
-
-        const { applied, currentVersion, error: migrationError } = runMigrations(database);
-
-        if (migrationError) {
-          // A half-applied schema is indistinguishable from an empty database
-          // to every query below, so it must be reported instead of swallowed.
-          const msg = `Database migration failed (schema v${currentVersion}): ${migrationError}. A pre-migration recovery snapshot was kept.`;
-          ErrorService.reportAsync(ErrorCode.DB_INIT, new Error(msg));
-          if (mounted) setError(msg);
-          return;
-        }
-
-        if (needsMigration) clearRecoverySnapshot();
-
-        if (applied > 0) {
-          const exported = database.export();
-          await storage.save(exported);
-        }
-
-        const service = new DatabaseService(database, async () => {
-          if (saveTimeout) clearTimeout(saveTimeout);
-          saveTimeout = setTimeout(async () => {
-            saveTimeout = null;
-            try {
-              const exported = database.export();
-              await storage.save(exported);
-            } catch (err) {
-              ErrorService.reportAsync(ErrorCode.DB_SAVE, err);
-            }
-          }, LIMITS.debounceSaveMs);
-        });
-
-        if (!mounted) return;
-        setDb(database);
-        setDbService(service);
-        setProjects(service.getProjects());
-        setIsDbReady(true);
-        setDbVersion(currentVersion);
-        if (corrupted) {
-          setError('Database was corrupted — restored from the last recovery snapshot. Some recent data may be missing.');
-        }
-        performance.mark('db:init:end');
-        performance.measure('db:init', 'db:init:start', 'db:init:end');
-      } catch (err) {
-        if (mounted) {
-          const msg = err instanceof Error ? err.message : 'Unknown database error';
-          setError(msg);
-          ErrorService.report(ErrorCode.DB_INIT, msg, undefined, false);
-        }
-      }
-    };
-
-    initDb();
-
-    return () => {
-      mounted = false;
-      // Run the pending write instead of discarding it: clearing the timer
-      // silently dropped the user's last edit when the component unmounted.
-      if (saveTimeout) {
-        clearTimeout(saveTimeout);
-        saveTimeout = null;
-        void (async () => {
-          try {
-            const current = dbRef.current;
-            if (!current) return;
-            const storage = await createStorageProvider();
-            await storage.save(current.export());
-          } catch (err) {
-            ErrorService.reportAsync(ErrorCode.DB_SAVE, err);
-          }
-        })();
-      }
-      // sql.js keeps the sqlite3 handle in a process-wide WASM heap; without
-      // close() every remount leaks a whole database.
-      try { dbRef.current?.close(); } catch { /* already closed */ }
-      dbRef.current = null;
-    };
+  const adopt = useCallback((database: Database, snapshot: Uint8Array) => {
+    databaseRef.current?.close();
+    databaseRef.current = database;
+    snapshotRef.current = snapshot;
+    setProjects(new DatabaseService(database, () => {}).getProjects());
   }, []);
 
   useEffect(() => {
-    dbRef.current = db;
-  }, [db]);
+    let mounted = true;
+    let channel: BroadcastChannel | null = null;
 
-  useEffect(() => {
-    if (!dbService) return;
-    setProjects(dbService.getProjects());
-  }, [dbService]);
-
-  const createProject = useCallback((name: string) => {
-    if (!dbService) return;
-    const tempId = Date.now();
-    const optimisticProject: Project = {
-      id: tempId,
-      name,
-      description: '',
-      memory: '',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+    const refresh = () => {
+      void enqueue(async () => {
+        const runtime = runtimeRef.current;
+        if (!mounted || !runtime) return;
+        const saved = await runtime.storage.load(true);
+        if (!mounted || !saved || sameSnapshot(saved, snapshotRef.current)) return;
+        adopt(new runtime.sql.Database(saved), saved);
+        setExternalRevision(revision => revision + 1);
+      }).catch(err => ErrorService.reportAsync(ErrorCode.STORAGE_LOAD, err));
     };
-    setProjects(prev => [optimisticProject, ...prev]);
-    const id = dbService.createProject(name);
-    if (id > 0) {
-      setProjects(dbService.getProjects());
-    } else {
-      setProjects(prev => prev.filter(p => p.id !== tempId));
-    }
-    return id;
-  }, [dbService]);
 
-  const deleteProject = useCallback(async (id: number) => {
-    if (!dbService || id <= 0) return;
-    setProjects(prev => prev.filter(p => p.id !== id));
-    const success = await dbService.deleteProject(id);
-    if (!success) {
-      setProjects(dbService.getProjects());
-    }
-  }, [dbService]);
+    const init = async () => {
+      try {
+        const sql = await initSqlJs({ locateFile: () => sqlWasmUrl });
+        const storage = await createStorageProvider();
+        for (let attempt = 0; mounted && attempt < MAX_WRITE_ATTEMPTS; attempt++) {
+          const original = await storage.load(true);
+          let restored = false;
+          let database: Database;
+          try {
+            database = new sql.Database(original ?? undefined);
+            // Opening an existing sqlite file can succeed before its first read.
+            database.exec('PRAGMA schema_version');
+          } catch (err) {
+            const recovery = tryLoadRecoverySnapshot();
+            if (!recovery) throw err;
+            database = new sql.Database(recovery);
+            restored = true;
+          }
+          let adopted = false;
+          try {
+            const needsMigration = getSchemaVersion(database) < LATEST_SCHEMA_VERSION;
+            if (original && !restored && needsMigration) writeRecoverySnapshot(original);
+            const migration = runMigrations(database);
+            if (migration.error) throw new Error(`Database migration failed: ${migration.error}`);
+            const changed = !original || restored || migration.applied > 0;
+            const snapshot = changed ? database.export() : original;
+            if (changed && !(await storage.saveIfUnchanged(snapshot, original))) continue;
+            if (changed) clearRecoverySnapshot();
+            if (!mounted) return;
 
-  const updateProjectMemory = useCallback((id: number, memory: string) => {
-    if (!dbService || id <= 0) return;
-    setProjects(prev => prev.map(p => p.id === id ? { ...p, memory, updated_at: new Date().toISOString() } : p));
-    dbService.updateProjectMemory(id, memory);
-  }, [dbService]);
+            runtimeRef.current = { sql, storage };
+            adopt(database, snapshot);
+            adopted = true;
+            setDbVersion(migration.currentVersion);
+            setIsDbReady(true);
+            if (restored) setWriteError('Database recovered from the last available snapshot.');
+            try {
+              channel = new BroadcastChannel(DB_UPDATES);
+              channel.onmessage = refresh;
+              channelRef.current = channel;
+              if (changed) channel.postMessage('committed');
+            } catch { /* Focus refresh remains available without BroadcastChannel. */ }
+            window.addEventListener('focus', refresh);
+            return;
+          } finally {
+            if (!adopted) database.close();
+          }
+        }
+        if (mounted) throw new Error('Database is busy in another tab; try again.');
+      } catch (err) {
+        if (!mounted) return;
+        setError(err instanceof Error ? err.message : 'Unknown database error');
+        ErrorService.reportAsync(ErrorCode.DB_INIT, err);
+      }
+    };
+    void init();
+    return () => {
+      mounted = false;
+      window.removeEventListener('focus', refresh);
+      channel?.close();
+      channelRef.current = null;
+      runtimeRef.current = null;
+      databaseRef.current?.close();
+      databaseRef.current = null;
+      snapshotRef.current = null;
+    };
+  }, [adopt, enqueue]);
 
-  const getProject = useCallback((id: number) => {
-    return dbService?.getProject(id);
-  }, [dbService]);
+  const mutate = useCallback(<T,>(
+    operation: (service: DatabaseService) => T | Promise<T>,
+    succeeded: (result: T) => boolean,
+    fallback: T,
+  ): Promise<T> => {
+    setPending(n => n + 1);
+    return enqueue(async () => {
+      const runtime = runtimeRef.current;
+      if (!runtime) return fallback;
+      try {
+        for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt++) {
+          const last = await runtime.storage.load(true);
+          if (!last) throw new Error('The stored database is unavailable');
+          const candidate = new runtime.sql.Database(last);
+          let adopted = false;
+          try {
+            const service = new DatabaseService(candidate, () => {});
+            const result = await operation(service);
+            if (!succeeded(result)) throw new Error(service.getLastError() ?? 'The database operation could not be completed');
+            const next = candidate.export();
+            // The IDB read and conditional write share one transaction. If a
+            // tab committed first, replay this operation on its latest data.
+            if (!(await runtime.storage.saveIfUnchanged(next, last))) continue;
+            if (runtimeRef.current === runtime) {
+              adopt(candidate, next);
+              adopted = true;
+              setWriteError(null);
+              channelRef.current?.postMessage('committed');
+            }
+            return result;
+          } finally {
+            if (!adopted) candidate.close();
+          }
+        }
+        throw new Error('The database is busy in another tab; retry the change.');
+      } catch (err) {
+        if (runtimeRef.current === runtime) {
+          setWriteError(err instanceof Error ? err.message : 'Failed to save database');
+        }
+        ErrorService.reportAsync(ErrorCode.DB_SAVE, err);
+        return fallback;
+      }
+    }).finally(() => setPending(n => n - 1));
+  }, [adopt, enqueue]);
 
-  const createTask = useCallback((data: { projectId: number; taskType: string; context: string; output: string }) => {
-    if (!dbService) return;
-    dbService.createTask(data.projectId, data.taskType, data.context, data.output);
-  }, [dbService]);
-
-  const getRecentSessions = useCallback((projectId: number, limit: number) => {
-    return dbService?.getRecentSessions(projectId, limit) || [];
-  }, [dbService]);
-
-  const clearConversationHistory = useCallback((projectId: number) => {
-    if (!dbService) return;
-    dbService.clearConversationHistory(projectId);
-  }, [dbService]);
-
-  const getMemoryEntries = useCallback((projectId: number) => {
-    return dbService?.getMemoryEntries(projectId) || [];
-  }, [dbService]);
-
-  const createMemoryEntry = useCallback((entry: Omit<MemoryEntry, 'id' | 'created_at' | 'updated_at'>) => {
-    if (!dbService) return -1;
-    return dbService.createMemoryEntry(entry);
-  }, [dbService]);
-
-  const updateMemoryEntry = useCallback((id: number, updates: Partial<MemoryEntry>) => {
-    if (!dbService) return;
-    dbService.updateMemoryEntry(id, updates);
-  }, [dbService]);
-
-  const deleteMemoryEntry = useCallback((id: number) => {
-    if (!dbService) return;
-    dbService.deleteMemoryEntry(id);
-  }, [dbService]);
+  const read = useCallback(() => databaseRef.current ? new DatabaseService(databaseRef.current, () => {}) : null, []);
+  const createProject = useCallback((name: string) =>
+    mutate(s => s.createProject(name), id => id > 0, -1), [mutate]);
+  const deleteProject = useCallback((id: number) =>
+    mutate(s => s.deleteProject(id), Boolean, false), [mutate]);
+  const updateProjectMemory = useCallback((id: number, memory: string) =>
+    mutate(s => s.updateProjectMemory(id, memory), Boolean, false), [mutate]);
+  const getProject = useCallback((id: number) => read()?.getProject(id), [read]);
+  const createTask = useCallback(async (data: { projectId: number; taskType: string; context: string; output: string }) =>
+    (await mutate(s => s.getProject(data.projectId)
+      ? s.createTask(data.projectId, data.taskType, data.context, data.output) : -1, id => id > 0, -1)) > 0, [mutate]);
+  const getRecentSessions = useCallback((id: number, limit: number) => read()?.getRecentSessions(id, limit) ?? [], [read]);
+  const clearSessionHistory = useCallback((id: number) =>
+    mutate(s => s.clearSessionHistory(id), Boolean, false), [mutate]);
+  const getMemoryEntries = useCallback((id: number) => read()?.getMemoryEntries(id) ?? [], [read]);
+  const getSyncSnapshot = useCallback(() => enqueue(async () => {
+    const runtime = runtimeRef.current;
+    if (!runtime) throw new Error('Database not ready');
+    const data = await runtime.storage.load(true);
+    if (!data) throw new Error('The stored database is unavailable');
+    const latest = new runtime.sql.Database(data);
+    try {
+      const service = new DatabaseService(latest, () => {});
+      const all = service.getProjects();
+      return { projects: all, memoryEntries: all.flatMap(project => service.getMemoryEntries(project.id)) };
+    } finally { latest.close(); }
+  }), [enqueue]);
+  const createMemoryEntry = useCallback((entry: Omit<MemoryEntry, 'id' | 'created_at' | 'updated_at'>) =>
+    mutate(s => s.getProject(entry.project_id) ? s.createMemoryEntry(entry) : -1, id => id > 0, -1), [mutate]);
+  const updateMemoryEntry = useCallback((id: number, updates: Partial<MemoryEntry>) =>
+    mutate(s => s.updateMemoryEntry(id, updates), Boolean, false), [mutate]);
+  const deleteMemoryEntry = useCallback((id: number) =>
+    mutate(s => s.deleteMemoryEntry(id), Boolean, false), [mutate]);
+  const importProjectSnapshot = useCallback((
+    project: Pick<Project, 'name' | 'description' | 'memory'>,
+    entries: Array<Pick<MemoryEntry, 'category' | 'key' | 'value' | 'confidence'>>,
+  ) => mutate(s => s.importProjectSnapshot(project, entries), id => id > 0, -1), [mutate]);
 
   return {
-    db,
-    saveDb,
-    dbService,
-    projects,
-    isDbReady,
-    error,
-    dbVersion,
-    createProject,
-    deleteProject,
-    updateProjectMemory,
-    getProject,
-    createTask,
-    getRecentSessions,
-    clearConversationHistory,
-    getMemoryEntries,
-    createMemoryEntry,
-    updateMemoryEntry,
-    deleteMemoryEntry
+    projects, isDbReady, error, writeError, saving: pending > 0, dbVersion, externalRevision,
+    createProject, deleteProject, updateProjectMemory, getProject, createTask, getRecentSessions,
+    clearSessionHistory, getMemoryEntries, getSyncSnapshot, createMemoryEntry, updateMemoryEntry,
+    deleteMemoryEntry, importProjectSnapshot,
   };
 }

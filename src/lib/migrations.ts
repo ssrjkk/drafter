@@ -84,6 +84,22 @@ const MIGRATIONS: Migration[] = [
       db.run('CREATE INDEX IF NOT EXISTS idx_screenshots_task ON screenshots(task_id)');
     },
   },
+  {
+    version: 4,
+    name: 'stable snapshot identities',
+    up: (db) => {
+      for (const table of ['projects', 'memory_entries'] as const) {
+        db.run(`ALTER TABLE ${table} ADD COLUMN sync_id TEXT`);
+        db.run(`UPDATE ${table} SET sync_id = lower(hex(randomblob(16))) WHERE sync_id IS NULL`);
+        db.run(`CREATE UNIQUE INDEX idx_${table}_sync_id ON ${table}(sync_id)`);
+        db.run(`CREATE TRIGGER trg_${table}_sync_id AFTER INSERT ON ${table}
+          WHEN NEW.sync_id IS NULL
+          BEGIN
+            UPDATE ${table} SET sync_id = lower(hex(randomblob(16))) WHERE id = NEW.id;
+          END`);
+      }
+    },
+  },
 ];
 
 const MIGRATION_TABLE = '_schema_migrations';

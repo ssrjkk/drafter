@@ -98,7 +98,7 @@ export const SessionHistory = memo(function SessionHistory({ sessions, onLoadSes
           <div className="flex items-center gap-2">
             {onClearHistory && (
               <button
-                onClick={onClearHistory}
+                onClick={() => { if (window.confirm(t('history.confirmClear'))) onClearHistory(); }}
                 aria-label={t('history.clearAllLabel')}
                 className="px-2 py-1 text-xs text-gray-500 hover:text-red-400 transition-colors"
               >
@@ -123,7 +123,7 @@ export const SessionHistory = memo(function SessionHistory({ sessions, onLoadSes
         <div 
           ref={parentRef}
           className="space-y-2 max-h-96 overflow-y-auto"
-          style={{ contain: 'strict' }}
+          style={{ contain: 'layout paint' }}
         >
           <div
             style={{

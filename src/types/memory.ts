@@ -1,4 +1,6 @@
 export interface MemoryEntry {
+  /** Stable across databases; optional only for legacy imports. */
+  sync_id?: string;
   id: number;
   project_id: number;
   category: MemoryCategory;

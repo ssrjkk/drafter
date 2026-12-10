@@ -4,7 +4,7 @@
  * @author ssrjkk
  */
 
-import { useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback, useRef, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { LIMITS } from '../lib/constants';
 import type { useDatabase } from './useDatabase';
@@ -27,87 +27,84 @@ export function useProjectData(db: UseDatabaseReturn) {
     updateProjectMemory,
     getProject,
     getRecentSessions,
-    clearConversationHistory,
+    clearSessionHistory,
+    externalRevision,
     getMemoryEntries,
   } = db;
 
-  const updateProjectMemoryRef = useRef(updateProjectMemory);
-  updateProjectMemoryRef.current = updateProjectMemory;
-
+  const [dirtyMemory, setDirtyMemory] = useState(false);
+  const drafts = useRef(new Map<number, { memory: string; timer: ReturnType<typeof setTimeout> | null }>());
   const selectedProjectRef = useRef(selectedProject);
   selectedProjectRef.current = selectedProject;
 
+  const flushMemory = useCallback((id: number) => {
+    const draft = drafts.current.get(id);
+    if (!draft || draft.timer === null) return;
+    clearTimeout(draft.timer);
+    draft.timer = null;
+    void updateProjectMemory(id, draft.memory).then(saved => {
+      if (saved && drafts.current.get(id) === draft) {
+        drafts.current.delete(id);
+        setDirtyMemory(drafts.current.size > 0);
+      }
+    });
+  }, [updateProjectMemory]);
+
   useEffect(() => {
-    if (!selectedProject) {
+    if (selectedProject) {
+      setCurrentMemory(drafts.current.get(selectedProject)?.memory ?? getProject(selectedProject)?.memory ?? '');
+    } else {
       setCurrentMemory('');
-      return;
     }
-    const project = getProject(selectedProject);
-    setCurrentMemory(project?.memory || '');
-  }, [selectedProject, getProject, setCurrentMemory]);
+    return () => { if (selectedProject) flushMemory(selectedProject); };
+  }, [selectedProject, getProject, setCurrentMemory, flushMemory, externalRevision]);
 
   useEffect(() => {
-    if (!selectedProject) {
-      setSessions([]);
-      return;
-    }
-    const recentSessions = getRecentSessions(selectedProject, LIMITS.maxSessions);
-    setSessions(recentSessions);
-  }, [selectedProject, getRecentSessions, setSessions]);
+    setSessions(selectedProject ? getRecentSessions(selectedProject, LIMITS.maxSessions) : []);
+  }, [selectedProject, getRecentSessions, setSessions, externalRevision]);
 
   useEffect(() => {
-    if (!selectedProject) {
-      setMemoryEntries([]);
-      return;
-    }
-    const entries = getMemoryEntries(selectedProject);
-    setMemoryEntries(entries);
-  }, [selectedProject, getMemoryEntries, setMemoryEntries]);
-
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingSaveRef = useRef<{ projectId: number; memory: string } | null>(null);
+    setMemoryEntries(selectedProject ? getMemoryEntries(selectedProject) : []);
+  }, [selectedProject, getMemoryEntries, setMemoryEntries, externalRevision]);
 
   useEffect(() => {
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-      if (pendingSaveRef.current) {
-        updateProjectMemoryRef.current(pendingSaveRef.current.projectId, pendingSaveRef.current.memory);
-        pendingSaveRef.current = null;
-      }
+    const flush = () => {
+      for (const id of drafts.current.keys()) flushMemory(id);
     };
-  }, []);
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      flush();
+    };
+  }, [flushMemory]);
 
-  const debouncedSave = useCallback((projectId: number, memory: string) => {
-    pendingSaveRef.current = { projectId, memory };
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = setTimeout(() => {
-      if (pendingSaveRef.current) {
-        updateProjectMemoryRef.current(pendingSaveRef.current.projectId, pendingSaveRef.current.memory);
-        pendingSaveRef.current = null;
-      }
-    }, LIMITS.autoSaveIntervalMs);
-  }, []);
+  const handleSaveMemory = useCallback((memory: string) => {
+    const id = selectedProjectRef.current;
+    if (!id) return;
+    setCurrentMemory(memory);
+    setDirtyMemory(true);
+    const previous = drafts.current.get(id);
+    if (previous?.timer != null) clearTimeout(previous.timer);
+    drafts.current.set(id, {
+      memory,
+      timer: setTimeout(() => flushMemory(id), LIMITS.autoSaveIntervalMs),
+    });
+  }, [flushMemory, setCurrentMemory]);
 
-  const handleSaveMemory = useCallback(
-    (memory: string) => {
-      if (!selectedProjectRef.current) return;
-      setCurrentMemory(memory);
-      debouncedSave(selectedProjectRef.current, memory);
-    },
-    [debouncedSave, setCurrentMemory],
-  );
+  const handleCreateProject = useCallback(async (name: string) => {
+    const id = await createProject(name);
+    if (id > 0) setSelectedProject(id);
+    return id > 0;
+  }, [createProject, setSelectedProject]);
 
-  const handleCreateProject = useCallback(
-    (name: string) => {
-      const id = createProject(name);
-      if (id !== undefined && id > 0) {
-        setSelectedProject(id);
-      }
-    },
-    [createProject, setSelectedProject],
-  );
+  const handleClearHistory = useCallback(async (id: number) => {
+    const saved = await clearSessionHistory(id);
+    if (saved && useAppStore.getState().selectedProject === id) {
+      setSessions(getRecentSessions(id, LIMITS.maxSessions));
+      setMemoryEntries(getMemoryEntries(id));
+    }
+  }, [clearSessionHistory, getMemoryEntries, getRecentSessions, setMemoryEntries, setSessions]);
 
   const handleLoadSession = useCallback(
     (session: { task_type: string; context: string; output: string }) => {
@@ -126,6 +123,7 @@ export function useProjectData(db: UseDatabaseReturn) {
     handleSaveMemory,
     handleCreateProject,
     handleLoadSession,
-    clearConversationHistory,
+    handleClearHistory,
+    dirtyMemory,
   };
 }

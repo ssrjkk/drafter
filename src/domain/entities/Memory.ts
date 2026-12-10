@@ -24,6 +24,7 @@ const VALID_CATEGORIES = new Set<string>(MEMORY_CATEGORIES.map(c => c.id));
 export function mapRowToMemoryEntry(row: Record<string, unknown>): MemoryEntry {
   return {
     id: Number(row.id) || 0,
+    ...(typeof row.sync_id === 'string' && row.sync_id ? { sync_id: row.sync_id } : {}),
     project_id: Number(row.project_id) || 0,
     category: VALID_CATEGORIES.has(String(row.category)) ? (String(row.category) as MemoryCategory) : 'custom',
     key: String(row.key || ''),

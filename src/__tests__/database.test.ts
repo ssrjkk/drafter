@@ -188,4 +188,20 @@ describe('DatabaseService', () => {
       stmt.free();
     });
   });
+  it('clears only this project’s sessions and screenshots without deleting its memory', async () => {
+    const project = service.createProject('First');
+    const otherProject = service.createProject('Second');
+    const task = service.createTask(project, 'test_plan', 'One', 'One');
+    service.createTask(otherProject, 'test_plan', 'Two', 'Two');
+    service.createMemoryEntry({ project_id: project, category: 'custom', key: 'k', value: 'v', confidence: 0.9, source_task_id: task });
+    service.addConversationMessage(project, 'user', 'Test');
+    db.run("INSERT INTO screenshots (task_id, data) VALUES (?, ?)", [task, 'image']);
+    expect(await service.clearSessionHistory(project)).toBe(true);
+    expect(service.getRecentSessions(project)).toEqual([]);
+    expect(service.getRecentSessions(otherProject)).toHaveLength(1);
+    expect(service.getConversationHistory(project)).toEqual([]);
+    expect(service.getMemoryEntries(project)).toEqual([expect.objectContaining({ key: 'k', source_task_id: undefined })]);
+    expect(db.exec("SELECT count(*) FROM screenshots")[0]?.values).toEqual([[0]]);
+  });
+
 });

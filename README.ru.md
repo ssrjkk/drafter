@@ -259,7 +259,7 @@ npm run test:e2e      # 49 Playwright E2E тестов в 12 spec-файлах
 ## Деплой
 
 ### GitHub Pages
-Пуш в `main` запускает `.github/workflows/deploy.yml`, который собирает проект с `VITE_BASE=/drafter/` и публикует на https://ssrjkk.github.io/drafter/.
+При пуше в `main` файл `.github/workflows/ci.yml` собирает артефакт Pages с `VITE_BASE=/drafter/` и публикует его на https://ssrjkk.github.io/drafter/ только после успешного прохождения проверок CI.
 
 ### Vercel / Netlify
 Пуш в GitHub, подключаешь репо, автодеплой. Build command: `npm run build`, output: `dist/`.

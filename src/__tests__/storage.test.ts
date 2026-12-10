@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { LocalStorageFallback, createStorageProvider } from '../lib/storage';
 
-const LS_KEY = 'app-state';
+const LS_KEY = 'drafter-db-v1';
 
 describe('LocalStorageFallback', () => {
   let storage: LocalStorageFallback;
@@ -45,6 +45,11 @@ describe('LocalStorageFallback', () => {
   it('returns null for corrupted data', async () => {
     localStorage.setItem(LS_KEY, 'not-valid-base64-data!!!');
     expect(await storage.load()).toBeNull();
+  });
+
+  it('does not mistake corrupt data for missing data in strict mode', async () => {
+    localStorage.setItem(LS_KEY, btoa('short'));
+    await expect(storage.load(true)).rejects.toThrow('Invalid encrypted database snapshot');
   });
 
   it('returns null for data shorter than IV', async () => {

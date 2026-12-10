@@ -62,7 +62,8 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
     handleSaveMemory,
     handleCreateProject,
     handleLoadSession,
-    clearConversationHistory,
+    handleClearHistory,
+    dirtyMemory,
   } = useProjectData(db);
 
   const { codebaseProvider, handleConnect, handleDisconnect } = useCodebase();
@@ -153,6 +154,8 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       onSetApiKey={() => setShowApiKeyInput(true)}
       isOnline={isOnline}
       isDbReady={db.isDbReady}
+      saving={db.saving || dirtyMemory}
+      saveFailed={!!db.writeError}
       memoryEntries={memoryEntries}
       onAddMemoryEntry={handleAddEntry}
       onDeleteMemoryEntry={handleDeleteEntry}
@@ -182,7 +185,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       outputRef={outputRef}
       sessions={sessions}
       onLoadSession={handleLoadSession}
-      onClearHistory={() => selectedProject && clearConversationHistory(selectedProject)}
+      onClearHistory={() => { if (selectedProject) void handleClearHistory(selectedProject); }}
       agentSteps={agentSteps}
       agentMode={mode === 'agent'}
       codebaseConnected={!!codebaseProvider}

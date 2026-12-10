@@ -99,6 +99,7 @@ export class QaAgent {
   ): Promise<AgentResult> {
     this.isAborted = false;
 
+    const cancelled = () => this.isAborted || Boolean(options.signal?.aborted);
     const maxIterations = options.maxIterations ?? 12;
     const steps: AgentStep[] = [];
     let iterations = 0;
@@ -134,7 +135,7 @@ Remember: Start by listing directories and reading relevant files. Only produce 
       { role: 'user', content: task },
     ];
 
-    while (iterations < maxIterations && !this.isAborted) {
+    while (iterations < maxIterations && !cancelled()) {
       iterations++;
 
       emitStep({
@@ -171,7 +172,7 @@ Remember: Start by listing directories and reading relevant files. Only produce 
           onChunk: options.onChunk,
         });
       } catch (err) {
-        if (this.isAborted) { stopReason = 'aborted'; break; }
+        if (cancelled()) { stopReason = 'aborted'; break; }
         emitStep({
           id: createStepId(),
           type: 'error',
@@ -181,6 +182,10 @@ Remember: Start by listing directories and reading relevant files. Only produce 
         stopReason = 'api-error';
         break;
       }
+
+      // A fetch may finish as cancellation arrives. Do not dispatch a tool
+      // or emit a final answer from a superseded run.
+      if (cancelled()) { stopReason = 'aborted'; break; }
 
       if (!result.success || !result.output) {
         emitStep({
@@ -223,7 +228,7 @@ Remember: Start by listing directories and reading relevant files. Only produce 
           };
         }
 
-        if (this.isAborted) { stopReason = 'aborted'; break; }
+        if (cancelled()) { stopReason = 'aborted'; break; }
 
         const truncatedContent = toolResult.content.length > LIMITS.maxToolOutputChars
           ? `${toolResult.content.slice(0, LIMITS.maxToolOutputChars)}\n... (truncated, ${toolResult.content.length - LIMITS.maxToolOutputChars} chars omitted)`
@@ -257,7 +262,7 @@ Remember: Start by listing directories and reading relevant files. Only produce 
       };
     }
 
-    if (stopReason === 'aborted') {
+    if (stopReason === 'aborted' || cancelled()) {
       emitStep({
         id: createStepId(),
         type: 'error',

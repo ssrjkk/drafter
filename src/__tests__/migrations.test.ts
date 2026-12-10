@@ -11,7 +11,8 @@ vi.mock('../lib/errorService', () => ({
   },
 }));
 
-import { runMigrations, getSchemaVersion } from '../lib/migrations';
+import initSqlJs from 'sql.js';
+import { runMigrations, getSchemaVersion, LATEST_SCHEMA_VERSION } from '../lib/migrations';
 
 function createMockDb() {
   const tables = new Map<string, string[]>();
@@ -72,8 +73,8 @@ describe('migrations', () => {
   it('runMigrations applies all migrations from scratch', () => {
     const db = createMockDb();
     const result = runMigrations(db as unknown as Parameters<typeof runMigrations>[0]);
-    expect(result.applied).toBe(3);
-    expect(result.currentVersion).toBe(3);
+    expect(result.applied).toBe(LATEST_SCHEMA_VERSION);
+    expect(result.currentVersion).toBe(LATEST_SCHEMA_VERSION);
     expect(db.migrationsApplied).toContain(1);
     expect(db.migrationsApplied).toContain(2);
     expect(db.migrationsApplied).toContain(3);
@@ -131,11 +132,10 @@ describe('migrations', () => {
     const db = createMockDb();
     runMigrations(db as unknown as Parameters<typeof runMigrations>[0]);
     // Each migration should have BEGIN + COMMIT = 2 transaction calls per migration
-    // 3 migrations × 2 = 6 transaction-related calls
     const transactionCalls = db.run.mock.calls.filter(
       (c: unknown[]) => typeof c[0] === 'string' && (c[0] === 'BEGIN TRANSACTION' || c[0] === 'COMMIT')
     );
-    expect(transactionCalls.length).toBe(6);
+    expect(transactionCalls.length).toBe(LATEST_SCHEMA_VERSION * 2);
   });
 
   it('handles partial migration failure gracefully', () => {
@@ -162,4 +162,35 @@ describe('migrations', () => {
     const result = runMigrations(db as unknown as Parameters<typeof runMigrations>[0]);
     expect(result.applied).toBeLessThan(3);
   });
+});
+
+it('assigns stable IDs to pre-migration projects and to rows inserted after migration', async () => {
+  const SQL = await initSqlJs();
+  const db = new SQL.Database();
+  try {
+    db.run(`
+      CREATE TABLE _schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL);
+      INSERT INTO _schema_migrations VALUES (1, 'initial'), (2, 'memory'), (3, 'indexes');
+      CREATE TABLE projects (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+      CREATE TABLE memory_entries (id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL);
+      CREATE TABLE tasks (id INTEGER PRIMARY KEY);
+      CREATE TABLE screenshots (id INTEGER PRIMARY KEY);
+      CREATE TABLE conversation_history (id INTEGER PRIMARY KEY);
+      INSERT INTO projects VALUES (1, 'QA');
+      INSERT INTO memory_entries VALUES (1, 1);
+    `);
+    expect(runMigrations(db).error).toBeNull();
+    db.run("INSERT INTO projects (id, name) VALUES (2, 'QA')");
+    db.run('INSERT INTO memory_entries (id, project_id) VALUES (2, 2)');
+    const projectIds = db.exec('SELECT sync_id FROM projects ORDER BY id')[0]?.values.flat();
+    const memoryIds = db.exec('SELECT sync_id FROM memory_entries ORDER BY id')[0]?.values.flat();
+    const syncIds = [...(projectIds ?? []), ...(memoryIds ?? [])];
+    expect(syncIds).toHaveLength(4);
+    expect(new Set(syncIds).size).toBe(4);
+    for (const id of syncIds) expect(id).toMatch(/^[a-f0-9]{32}$/);
+    expect(runMigrations(db).applied).toBe(0);
+    expect(db.exec('SELECT sync_id FROM projects ORDER BY id')[0]?.values.flat()).toEqual(projectIds);
+  } finally {
+    db.close();
+  }
 });
