@@ -254,6 +254,7 @@ export const ChatArea = memo(function ChatArea({
             onJumpToSource={goToSource}
             onJumpToReference={goToReference}
             testCases={selectedTask === 'test_cases'}
+            bugReport={selectedTask === 'bug_report'}
             monospace={selectedTask === 'automation_code' || selectedTask === 'ci_pipeline'}
             loading={loading}
             onCopy={onCopy}

@@ -472,3 +472,24 @@
     .workspace-output-scroll { max-height: 32rem; overflow-y: auto; }
   }
 }
+
+@layer components {
+  .bug-report { container: bug-report / inline-size; }
+  .bug-report h4 {
+    font: 700 clamp(1.15rem, 3cqi, 1.5rem)/1.2 var(--font-sans);
+    margin-block: .5rem .9rem;
+  }
+  .bug-report dl { display: grid; column-gap: 1rem; }
+  .bug-report dl > div {
+    border-block-start: 1px solid var(--workspace-border);
+    padding: .65rem .1rem;
+    min-width: 0;
+  }
+  .bug-report dt { font-weight: 700; margin-block-end: .2rem; }
+  .bug-report dd { color: var(--workspace-ink); line-height: 1.5; }
+  .bug-report dl > .bug-observation { border-block-start: 2px solid var(--workspace-accent); }
+  @container bug-report (min-width: 29rem) {
+    .bug-report dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bug-wide { grid-column: 1 / -1; }
+  }
+}

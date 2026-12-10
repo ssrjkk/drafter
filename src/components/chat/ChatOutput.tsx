@@ -8,6 +8,8 @@ import { useEffect, useRef, useMemo, memo, RefObject } from 'react';
 import { RippleButton } from '../ui';
 import { indexRequirementReferences, type RequirementReference } from '../../lib/requirementReferences';
 import { parseTestCaseDocument } from '../../lib/testCaseDocument';
+import { parseBugReportDocument } from '../../lib/bugReportDocument';
+import { BugReportResult } from './BugReportResult';
 import { TestCaseResults } from './TestCaseResults';
 import { AgentTimeline } from './AgentTimeline';
 import { t } from '../../lib/i18n';
@@ -30,6 +32,7 @@ interface ChatOutputProps {
   notice?: string;
   monospace?: boolean;
   testCases?: boolean;
+  bugReport?: boolean;
   headingId: string;
   headingRef: RefObject<HTMLHeadingElement | null>;
   source: string | null;
@@ -48,6 +51,7 @@ export const ChatOutput = memo(function ChatOutput({
   notice,
   monospace = false,
   testCases = false,
+  bugReport = false,
   headingId,
   headingRef,
   source,
@@ -67,6 +71,8 @@ export const ChatOutput = memo(function ChatOutput({
 
   const cases = useMemo(() => testCases && !loading ? parseTestCaseDocument(output) : null, [testCases, loading, output]);
 
+  const report = useMemo(() => bugReport && !loading ? parseBugReportDocument(output) : null, [bugReport, loading, output]);
+
   useEffect(() => {
     if (loading && followTail.current && outputRef.current) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
@@ -74,8 +80,8 @@ export const ChatOutput = memo(function ChatOutput({
   }, [loading, output, outputRef]);
 
   useEffect(() => {
-    if (cases && outputRef.current) outputRef.current.scrollTop = 0;
-  }, [cases, outputRef]);
+    if ((cases || report) && outputRef.current) outputRef.current.scrollTop = 0;
+  }, [cases, report, outputRef]);
 
   const raw = (
     <pre className={`whitespace-pre-wrap wrap-anywhere leading-relaxed text-(--workspace-ink) ${monospace ? 'font-mono' : 'font-sans'}`}>
@@ -83,12 +89,16 @@ export const ChatOutput = memo(function ChatOutput({
       {loading && <StreamingCursor />}
     </pre>
   );
+  const scrollableRaw = <div className="workspace-output-scroll">{raw}</div>;
+  const content = cases
+    ? <TestCaseResults cases={cases} references={references} sourceIsStale={sourceIsStale} onJumpToReference={onJumpToReference} raw={scrollableRaw} />
+    : report ? <BugReportResult report={report} raw={scrollableRaw} /> : raw;
 
   return (
     <section className="workspace-paper workspace-result space-y-3" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 ref={headingRef} id={headingId} tabIndex={-1} className="workspace-pane-title">
-          {t(loading ? 'chat.generating' : testCases ? 'chat.caseOutput' : 'chat.output')}
+          {t(loading ? 'chat.generating' : testCases ? 'chat.caseOutput' : bugReport ? 'chat.bugOutput' : 'chat.output')}
         </h3>
         <button type="button" className="workspace-panel-jump workspace-inline-button" onClick={onJumpToSource}>{t('chat.jumpToSource')}</button>
         {output && !loading && (
@@ -126,9 +136,9 @@ export const ChatOutput = memo(function ChatOutput({
           const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
           followTail.current = scrollHeight - scrollTop - clientHeight < 24;
         }}
-        className={`border-t border-(--workspace-border) px-0.5 pt-3 text-base leading-relaxed ${cases ? "" : "workspace-output-scroll"}`}
+        className={`border-t border-(--workspace-border) px-0.5 pt-3 text-base leading-relaxed ${cases || report ? "" : "workspace-output-scroll"}`}
       >
-        {output ? (cases ? <TestCaseResults cases={cases} references={references} sourceIsStale={sourceIsStale} onJumpToReference={onJumpToReference} raw={<div className="workspace-output-scroll">{raw}</div>} /> : raw) : (
+        {output ? content : (
           <div className="py-8 text-center text-(--workspace-muted)">{t(loading ? 'chat.waitingResponse' : 'chat.resultEmpty')}</div>
         )}
       </div>
