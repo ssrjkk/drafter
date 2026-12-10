@@ -17,9 +17,7 @@ export function useProjectData(db: UseDatabaseReturn) {
   const setMemoryEntries = useAppStore((s) => s.setMemoryEntries);
   const selectedProject = useAppStore((s) => s.selectedProject);
   const setSelectedProject = useAppStore((s) => s.setSelectedProject);
-  const setSelectedTask = useAppStore((s) => s.setSelectedTask);
-  const setContext = useAppStore((s) => s.setContext);
-  const setOutput = useAppStore((s) => s.setOutput);
+  const handleLoadSession = useAppStore((s) => s.openWorkspaceSession);
   const {
     projects,
     createProject,
@@ -105,15 +103,6 @@ export function useProjectData(db: UseDatabaseReturn) {
       setMemoryEntries(getMemoryEntries(id));
     }
   }, [clearSessionHistory, getMemoryEntries, getRecentSessions, setMemoryEntries, setSessions]);
-
-  const handleLoadSession = useCallback(
-    (session: { task_type: string; context: string; output: string }) => {
-      setSelectedTask(session.task_type);
-      setContext(session.context);
-      setOutput(session.output);
-    },
-    [setSelectedTask, setContext, setOutput],
-  );
 
   return {
     projects,

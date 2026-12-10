@@ -14,13 +14,12 @@ interface MainLayoutProps {
 export function MainLayout({ sidebar, main }: MainLayoutProps) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <aside className="min-w-0 lg:col-span-3 space-y-4 animate-fadeIn" style={{ animationDelay: '200ms', animationFillMode: 'both' }}>
-        {sidebar}
-      </aside>
-
-      <main id="main-content" tabIndex={-1} className="min-w-0 lg:col-span-9 space-y-6 animate-fadeIn" style={{ animationDelay: '300ms', animationFillMode: 'both' }}>
+      <main id="main-content" tabIndex={-1} className="min-w-0 space-y-6 lg:col-span-9 lg:col-start-4 lg:row-start-1">
         {main}
       </main>
+      <aside className="min-w-0 space-y-4 lg:col-span-3 lg:col-start-1 lg:row-start-1">
+        {sidebar}
+      </aside>
     </div>
   );
 }

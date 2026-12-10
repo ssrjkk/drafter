@@ -14,6 +14,7 @@ import type { TabType } from '../../types';
 import type { AgentStep } from '../../data/agent/types';
 import type { CodebaseProvider } from '../../data/codebase/CodebaseProvider';
 import type { Session } from '../../domain/entities/Session';
+import { openWorkspace, workspaceKey, type DraftSaveStatus } from '../../lib/workspaceDrafts';
 
 interface MainContentProps {
   selectedTask: string | null;
@@ -21,12 +22,16 @@ interface MainContentProps {
   context: string;
   onContextChange: (context: string) => void;
   output: string;
+  outputSource: string | null;
+  draftSaveStatus: DraftSaveStatus;
+  projectId: number | null;
   loading: boolean;
   error: string | null;
   maxContextLength: number;
   apiKeyValid: boolean;
   onExecute: () => void;
   onReset: () => void;
+  onStop: () => void;
   onCopy: () => void;
   contextError: string | null;
   onContextError: (error: string | null) => void;
@@ -51,12 +56,16 @@ export const MainContent = memo(function MainContent({
   context,
   onContextChange,
   output,
+  outputSource,
+  draftSaveStatus,
+  projectId,
   loading,
   error,
   maxContextLength,
   apiKeyValid,
   onExecute,
   onReset,
+  onStop,
   onCopy,
   contextError,
   onContextError,
@@ -76,6 +85,7 @@ export const MainContent = memo(function MainContent({
 }: MainContentProps) {
   const [activeTab, setActiveTab] = useState<TabType>('new');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [editorRevision, setEditorRevision] = useState(0);
   const pickerId = useId();
   const pickerButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -101,7 +111,6 @@ export const MainContent = memo(function MainContent({
   const selectTask = (id: string) => {
     if (id !== selectedTask) {
       onContextError(null);
-      if (screenshot) onScreenshotChange(null);
     }
     if (id === 'screenshot_analysis' && agentMode) onModeChange?.('prompt');
     pendingFocus.current = 'summary';
@@ -110,17 +119,19 @@ export const MainContent = memo(function MainContent({
   };
 
   const loadSession = (session: Session) => {
-    if (screenshot || session.task_type === 'screenshot_analysis') onScreenshotChange(null);
+    const oldContext = openWorkspace(workspaceKey(projectId, session.task_type)).copy.context;
+    if (oldContext && oldContext !== session.context && !window.confirm(t('chat.restoreSessionConfirm'))) return;
     if (session.task_type === 'screenshot_analysis' && agentMode) onModeChange?.('prompt');
     onLoadSession(session);
+    setEditorRevision(rev => rev + 1);
     setPickerOpen(false);
     setActiveTab('new');
     pendingFocus.current = 'summary';
   };
 
   const mainTabs = [
-    { id: 'new', label: 'New' },
-    { id: 'history', label: 'History', badge: sessions.length > 0 ? sessions.length : undefined },
+    { id: 'new', label: t('chat.newTab') },
+    { id: 'history', label: t('chat.historyTab'), badge: sessions.length > 0 ? sessions.length : undefined },
   ];
 
   const modeTabs = [
@@ -199,9 +210,13 @@ export const MainContent = memo(function MainContent({
           {selectedTask && (
             <LazySuspense>
               <LazyChatArea
+                key={`${projectId ?? 'personal'}:${selectedTask}:${editorRevision}`}
                 context={context}
                 onContextChange={onContextChange}
                 output={output}
+                outputSource={outputSource}
+                draftSaveStatus={draftSaveStatus}
+                projectId={projectId}
                 loading={loading}
                 error={error}
                 maxContextLength={maxContextLength}
@@ -210,6 +225,7 @@ export const MainContent = memo(function MainContent({
                 apiKeyValid={apiKeyValid}
                 onExecute={onExecute}
                 onReset={onReset}
+                onStop={onStop}
                 onCopy={onCopy}
                 contextError={contextError}
                 onContextError={onContextError}

@@ -44,7 +44,7 @@ it('allows another agent run immediately after Reset', async () => {
   let pending!: Promise<void>;
   act(() => { pending = hook.result.current.handleExecute(); });
   act(() => hook.result.current.handleReset());
-  await act(async () => { resolve({ output: '', steps: [], iterations: 0 }); await pending; });
+  await act(async () => { resolve({ status: 'cancelled', output: '', steps: [], iterations: 0 }); await pending; });
   expect(useAppStore.getState().isLoading).toBe(false);
 });
 

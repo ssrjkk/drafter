@@ -6,11 +6,13 @@
 
 import { useCallback, useRef, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
-import { QA_SYSTEM_PROMPT, SCREENSHOT_SYSTEM_PROMPT, buildPrompt } from '../config';
+import { QA_SYSTEM_PROMPT, SCREENSHOT_SYSTEM_PROMPT, TASK_TYPES, buildPrompt } from '../config';
 import { useClaudeApi, useUseCases } from '../presentation';
 import { QaAgent } from '../data/agent';
 import { ErrorService } from '../lib/errorService';
 import { redactSecrets } from '../data/api/requestUtils';
+import { getModelInfo } from '../data/api/types';
+import { t } from '../lib/i18n';
 import { SECURITY_CONFIG } from '../config';
 import { LIMITS } from '../lib/constants';
 import type { AgentStep } from '../data/agent/types';
@@ -30,6 +32,8 @@ export function useExecution(
   const setAgentSteps = useAppStore((s) => s.setAgentSteps);
   const addSession = useAppStore((s) => s.addSession);
   const resetTask = useAppStore((s) => s.resetTask);
+  const storeWorkspaceResult = useAppStore((s) => s.storeWorkspaceResult);
+  const restoreWorkspaceResult = useAppStore((s) => s.restoreWorkspaceResult);
   const { execute: executeApi, abort: abortApi } = useClaudeApi();
   const { aiService } = useUseCases();
   const { createTask, getProject } = db;
@@ -47,30 +51,22 @@ export function useExecution(
     run.controller.abort();
     run.agent?.abort();
     abortApi();
+    restoreWorkspaceResult();
+    setAgentSteps([]);
     setIsLoading(false);
-  }, [abortApi, setIsLoading]);
+  }, [abortApi, restoreWorkspaceResult, setAgentSteps, setIsLoading]);
 
-  useEffect(() => {
-    const unsubscribe = useAppStore.subscribe((state, previous) => {
-      if (!activeRun.current) return;
-      if (state.selectedProject !== previous.selectedProject || state.selectedTask !== previous.selectedTask) {
-        // Don't leave chunks from the previous selection visible in the next one.
-        setOutput('');
-        setAgentSteps([]);
-        setError(null);
-      }
-    });
-    return () => {
-      unsubscribe();
-      cancelRun();
-    };
-  }, [cancelRun, setAgentSteps, setError, setOutput]);
+  useEffect(() => cancelRun, [cancelRun]);
 
   const handleExecute = useCallback(async () => {
     if (activeRun.current) return;
     const s = useAppStore.getState();
     if (!s.selectedTask || !s.apiKey) return;
     if (s.selectedTask === 'screenshot_analysis' ? !s.screenshotBase64 : !s.context.trim()) return;
+    if (s.selectedTask === 'screenshot_analysis' && getModelInfo(s.provider, s.model)?.supportsVision !== true) {
+      setError(t('chat.visionRequired'));
+      return;
+    }
     if (s.mode === 'agent' && !codebaseProvider) return;
 
     const context = s.context.slice(0, SECURITY_CONFIG.maxContextLength);
@@ -96,12 +92,12 @@ export function useExecution(
     const reportFailure = (error: unknown) => {
       if (!current()) return;
       const message = redactSecrets(error instanceof Error ? error.message : String(error));
-      if (showingRun()) setError(message);
+      if (showingRun()) { restoreWorkspaceResult(); setError(message); }
       ErrorService.report(run.agent ? 'AGENT_EXECUTION' : 'API_EXECUTION', message, { task: run.taskType });
     };
     const saveResult = async (output: string) => {
       if (!current() || !output) return;
-      if (showingRun()) setOutput(output);
+      storeWorkspaceResult(run.projectId, run.taskType, { text: output, sourceContext: context });
       if (run.projectId === null) return;
       const saved = await createTask({
         projectId: run.projectId,
@@ -129,14 +125,15 @@ export function useExecution(
       if (run.agent) {
         const result = await run.agent.run(context, {
           signal: run.controller.signal,
-          onChunk,
+          deliverable: TASK_TYPES.find(item => item.id === run.taskType)?.label ?? run.taskType,
           onStep: (step) => {
             if (!current()) return;
             steps = [...steps, step].slice(-LIMITS.maxAgentSteps);
             if (showingRun()) setAgentSteps(steps);
           },
         });
-        await saveResult(result.output);
+        if (result.status === 'complete') await saveResult(result.output);
+        else if (result.status === 'failed') reportFailure(result.output);
         return;
       }
 
@@ -163,8 +160,10 @@ export function useExecution(
       if (!current()) return;
       if (!result.success) {
         reportFailure(result.error || 'The provider did not complete the request.');
-      } else if (result.output) {
+      } else if (result.output?.trim()) {
         await saveResult(result.output);
+      } else {
+        reportFailure(t('chat.emptyResult'));
       }
     } catch (error) {
       reportFailure(error);
@@ -177,7 +176,7 @@ export function useExecution(
         performance.measure('execute', 'execute:start', 'execute:end');
       }
     }
-  }, [selectedProject, executeApi, getProject, createTask, codebaseProvider, aiService, setIsLoading, setError, setOutput, setAgentSteps, addSession]);
+  }, [selectedProject, executeApi, getProject, createTask, codebaseProvider, aiService, setIsLoading, setError, setOutput, setAgentSteps, addSession, restoreWorkspaceResult, storeWorkspaceResult]);
 
   const handleReset = useCallback(() => {
     cancelRun();
@@ -187,6 +186,6 @@ export function useExecution(
   return {
     handleExecute,
     handleReset,
-    abortApi,
+    handleStop: cancelRun,
   };
 }

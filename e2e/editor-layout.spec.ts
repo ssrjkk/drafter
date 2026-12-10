@@ -37,6 +37,13 @@ for (const [device, viewport] of [
       await page.getByRole('button', { name: 'Select task Bug Report', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Bug Report', exact: true })).toBeVisible();
       await expect(search).toHaveCount(0);
+      await expect(editor).toHaveValue('');
+      await editor.fill('Independent bug report');
+      await change.click();
+      await testPlan.click();
+      await expect(editor).toHaveValue('Keep this draft while selecting a different task.');
+      await page.reload();
+      await testPlan.click();
       await expect(editor).toHaveValue('Keep this draft while selecting a different task.');
     });
   });

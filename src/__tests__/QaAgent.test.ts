@@ -114,11 +114,12 @@ describe('QaAgent', () => {
     // deliverable — it used to be saved to `tasks.output` and exported.
     expect(result.output).not.toContain('```tool');
     expect(result.output).not.toContain('"name": "read_file"');
+    expect(result.status).toBe('failed');
     expect(result.output).toContain('without producing an answer');
     expect(mockAiService.executeWithRetry).toHaveBeenCalledTimes(3);
   });
 
-  it('returns the last prose answer when the step limit is hit', async () => {
+  it('treats a completed prose answer as a finished result', async () => {
     const agent = new QaAgent(mockCodebase , mockAiService );
 
     mockAiService.executeWithRetry
@@ -127,6 +128,7 @@ describe('QaAgent', () => {
 
     const result = await agent.run('mixed loop test', { maxIterations: 2 });
 
+    expect(result.status).toBe('complete');
     expect(result.output).toContain('Initial analysis of the module.');
     expect(result.output).not.toContain('```tool');
   });
@@ -160,7 +162,8 @@ describe('QaAgent', () => {
 
     const result = await agent.run('API failure test');
 
-    expect(result.output).toBe('Agent completed without generating output.');
+    expect(result.status).toBe('failed');
+    expect(result.output).toBe('Rate limit exceeded');
   });
 
   it('abort stops execution', async () => {
@@ -172,6 +175,7 @@ describe('QaAgent', () => {
     });
 
     const result = await agent.run('abort test');
+    expect(result.status).toBe('cancelled');
     expect(result.iterations).toBeLessThanOrEqual(1);
   });
 });

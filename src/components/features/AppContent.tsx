@@ -8,6 +8,9 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { MainContent } from './MainContent';
 import { Onboarding, hasSeenOnboarding } from '../modals/Onboarding';
+import { useToast } from '../ui';
+import { t } from '../../lib/i18n';
+import { subscribeToDraftStorage, workspaceKey } from '../../lib/workspaceDrafts';
 import { MainLayout } from '../layout/MainLayout';
 import { useTheme, useKeyboardShortcuts } from '../../hooks';
 import { useDatabase } from '../../hooks/useDatabase';
@@ -29,6 +32,9 @@ interface AppContentProps {
 
 export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   const output = useAppStore((s) => s.output);
+  const outputSource = useAppStore((s) => s.outputSource);
+  const draftSaveStatus = useAppStore((s) => s.draftSaveStatus);
+  const { addToast } = useToast();
   const setError = useAppStore((s) => s.setError);
   const setApiKeyValid = useAppStore((s) => s.setApiKeyValid);
   const apiKey = useAppStore((s) => s.apiKey);
@@ -54,7 +60,18 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   const isOnline = useOnlineStatus();
   const [contextError, setContextError] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(() => !hasSeenOnboarding());
-  const handleCopy = useCallback(() => copyToClipboard(output), [output]);
+  const handleCopy = useCallback(async () => {
+    if (!output || useAppStore.getState().isLoading) return;
+    const copied = await copyToClipboard(output);
+    addToast(t(copied ? 'common.copied' : 'chat.copyFailed'), copied ? 'success' : 'error');
+  }, [addToast, output]);
+
+  useEffect(() => subscribeToDraftStorage((key, status) => {
+    const state = useAppStore.getState();
+    if (workspaceKey(state.selectedProject, state.selectedTask) === key) {
+      useAppStore.setState({ draftSaveStatus: status });
+    }
+  }), []);
 
   const {
     projects,
@@ -68,7 +85,13 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
 
   const { codebaseProvider, handleConnect, handleDisconnect } = useCodebase();
 
-  const { handleExecute, handleReset } = useExecution(selectedProject, codebaseProvider, db);
+  const { handleExecute, handleReset, handleStop } = useExecution(selectedProject, codebaseProvider, db);
+  const confirmReset = useCallback(() => {
+    const current = useAppStore.getState();
+    if (current.isLoading) { handleStop(); return; }
+    if ((current.context || current.output || current.screenshotBase64)
+        && window.confirm(t('chat.clearConfirm'))) handleReset();
+  }, [handleReset, handleStop]);
 
   const {
     handleAddEntry,
@@ -80,6 +103,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   } = useMemoryEntries(selectedProject, db);
 
   const { rateLimitInfo } = useClaudeApi();
+  useEffect(() => setContextError(null), [selectedProject, selectedTask]);
 
   const handleExecuteRef = useRef<(() => Promise<void>) | null>(null);
 
@@ -124,7 +148,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   }, [handleExecute]);
 
   useEffect(() => {
-    const handleResetTask = () => handleReset();
+    const handleResetTask = confirmReset;
     const handleExecuteTask = () => { void handleExecute(); };
     const handleCopyOutput = () => handleCopy();
     window.addEventListener('reset-task', handleResetTask);
@@ -135,7 +159,7 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       window.removeEventListener('execute-task', handleExecuteTask);
       window.removeEventListener('copy-output', handleCopyOutput);
     };
-  }, [handleReset, handleExecute, handleCopy]);
+  }, [confirmReset, handleExecute, handleCopy]);
 
   const sidebar = (
     <Sidebar
@@ -170,18 +194,22 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       context={context}
       onContextChange={setContext}
       output={output}
+      outputSource={outputSource}
+      draftSaveStatus={draftSaveStatus}
+      projectId={selectedProject}
       loading={isLoading}
       error={error || db.error}
       maxContextLength={SECURITY_CONFIG.maxContextLength}
       apiKeyValid={apiKeyValid}
       onExecute={handleExecute}
-      onReset={handleReset}
+      onReset={confirmReset}
+      onStop={handleStop}
       onCopy={handleCopy}
       contextError={contextError}
       onContextError={setContextError}
       outputRef={outputRef}
       sessions={sessions}
-      onLoadSession={handleLoadSession}
+      onLoadSession={(session) => { handleStop(); handleLoadSession(session); }}
       onClearHistory={() => { if (selectedProject) void handleClearHistory(selectedProject); }}
       agentSteps={agentSteps}
       agentMode={mode === 'agent'}
@@ -191,7 +219,10 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       onCodebaseConnect={handleConnect}
       onCodebaseDisconnect={handleDisconnect}
       screenshotBase64={screenshotBase64}
-      onScreenshotChange={setScreenshotBase64}
+      onScreenshotChange={(image) => {
+        const now = useAppStore.getState();
+        if (now.selectedTask === selectedTask && now.selectedProject === selectedProject) setScreenshotBase64(image);
+      }}
     />
   );
 

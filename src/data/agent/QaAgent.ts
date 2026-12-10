@@ -95,6 +95,7 @@ export class QaAgent {
       onStep?: (step: AgentStep) => void;
       signal?: AbortSignal;
       maxIterations?: number;
+      deliverable?: string;
     } = {}
   ): Promise<AgentResult> {
     this.isAborted = false;
@@ -103,8 +104,6 @@ export class QaAgent {
     const maxIterations = options.maxIterations ?? 12;
     const steps: AgentStep[] = [];
     let iterations = 0;
-    /** Last prose answer (not a tool-call block) produced by the model. */
-    let finalText: string | null = null;
     /** Why the loop stopped, so the closing message is accurate. */
     let stopReason: 'aborted' | 'api-error' | 'iteration-limit' | null = null;
 
@@ -121,6 +120,8 @@ export class QaAgent {
     }
 
     const systemPrompt = `${AGENT_SYSTEM_PROMPT}
+
+Selected QA deliverable: ${options.deliverable ?? 'Use the task description'}
 
 Connected codebase: ${this.codebase.name}
 
@@ -254,8 +255,8 @@ Remember: Start by listing directories and reading relevant files. Only produce 
       // Only real prose counts as a deliverable. Falling back to the last text
       // step here returned the raw ```tool {…}``` block as the QA artifact
       // whenever the iteration budget ran out.
-      finalText = responseText;
       return {
+        status: 'complete',
         output: responseText,
         steps,
         iterations,
@@ -270,7 +271,8 @@ Remember: Start by listing directories and reading relevant files. Only produce 
         timestamp: Date.now(),
       });
       return {
-        output: finalText ?? 'Agent run cancelled before producing output.',
+        status: 'cancelled',
+        output: 'Agent run cancelled before producing output.',
         steps,
         iterations,
       };
@@ -278,7 +280,8 @@ Remember: Start by listing directories and reading relevant files. Only produce 
 
     if (stopReason === 'api-error') {
       return {
-        output: finalText ?? 'Agent completed without generating output.',
+        status: 'failed',
+        output: steps[steps.length - 1]?.content ?? 'Agent stopped without generating output.',
         steps,
         iterations,
       };
@@ -292,9 +295,8 @@ Remember: Start by listing directories and reading relevant files. Only produce 
     });
 
     return {
-      output: finalText
-        ? `${finalText}\n\n---\n_Note: the agent reached its ${maxIterations}-step limit before producing a final answer; the text above is its last analysis._`
-        : `Agent stopped after ${maxIterations} steps without producing an answer. Try a more specific task description.`,
+      status: 'failed',
+      output: `Agent stopped after ${maxIterations} steps without producing an answer. Try a more specific task description.`,
       steps,
       iterations,
     };

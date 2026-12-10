@@ -13,12 +13,16 @@ import { ChatActions } from './ChatActions';
 import { ChatOutput } from './ChatOutput';
 import { t } from '../../lib/i18n';
 import type { AgentStep } from '../../data/agent/types';
+import type { DraftSaveStatus } from '../../lib/workspaceDrafts';
 import { useHistory } from '../../hooks/useHistory';
 
 interface ChatAreaProps {
   context: string;
   onContextChange: (value: string) => void;
   output: string;
+  outputSource?: string | null;
+  draftSaveStatus?: DraftSaveStatus;
+  projectId?: number | null;
   loading: boolean;
   error: string | null;
   maxContextLength: number;
@@ -27,6 +31,7 @@ interface ChatAreaProps {
   apiKeyValid: boolean;
   onExecute: () => void;
   onReset: () => void;
+  onStop?: () => void;
   onCopy: () => void;
   contextError: string | null;
   onContextError: (error: string | null) => void;
@@ -40,6 +45,9 @@ export const ChatArea = memo(function ChatArea({
   context,
   onContextChange,
   output,
+  outputSource,
+  draftSaveStatus = 'idle',
+  projectId = null,
   loading,
   error,
   maxContextLength,
@@ -48,6 +56,7 @@ export const ChatArea = memo(function ChatArea({
   apiKeyValid,
   onExecute,
   onReset,
+  onStop,
   onCopy,
   contextError,
   onContextError,
@@ -139,14 +148,27 @@ export const ChatArea = memo(function ChatArea({
             ))}
           </div>
         )}
+        <p className="mt-3 text-xs text-gray-600 dark:text-gray-400">
+          {t(projectId === null ? 'chat.personalWorkingCopy' : 'chat.projectWorkingCopy')}
+        </p>
+        {selectedTask === 'screenshot_analysis' && (
+          <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{t('chat.attachmentTemporary')}</p>
+        )}
+        <div role="status" className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+          {draftSaveStatus === 'saved' ? t('chat.draftSaved')
+            : draftSaveStatus === 'pending' ? t('chat.draftSaving')
+            : draftSaveStatus === 'failed' ? t('chat.draftFailed')
+            : draftSaveStatus === 'conflict' ? t('chat.draftConflict') : null}
+        </div>
       </GlassCard>
 
       <ChatActions
         loading={loading}
         canExecute={!!canExecute}
-        hasOutput={!!output}
+        hasWork={!!(context || output || hasScreenshot)}
         onExecute={onExecute}
         onReset={onReset}
+        onStop={onStop}
         apiKeyValid={apiKeyValid}
       />
 
@@ -168,6 +190,9 @@ export const ChatArea = memo(function ChatArea({
 
       {(output || loading) && (
         <div className="animate-slideUp">
+          {!loading && outputSource != null && context !== outputSource && (
+            <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">{t('chat.previousResult')}</p>
+          )}
           <ChatOutput
             output={output}
             loading={loading}
@@ -177,11 +202,11 @@ export const ChatArea = memo(function ChatArea({
             agentSteps={agentSteps}
           />
 
-          {showExportPanel && output && (
+          {showExportPanel && output && !loading && (
             <LazySuspense>
               <LazyExportPanel
                 output={output}
-                context={context}
+                context={outputSource ?? undefined}
                 taskType={selectedTask || undefined}
                 onClose={() => setShowExportPanel(false)}
               />

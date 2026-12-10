@@ -11,6 +11,7 @@ import type { MemoryEntry } from '../types/memory';
 import type { AgentStep } from '../data/agent/types';
 import type { Session } from '../domain/entities/Session';
 import type { AiProvider } from '../data/api/types';
+import { editWorkspace, flushWorkspaces, openWorkspace, workspaceKey, type DraftResult, type DraftSaveStatus } from '../lib/workspaceDrafts';
 
 interface AppState {
   selectedTask: string | null;
@@ -20,6 +21,11 @@ interface AppState {
   setContext: (context: string) => void;
 
   output: string;
+  outputSource: string | null;
+  draftSaveStatus: DraftSaveStatus;
+  storeWorkspaceResult: (project: number | null, task: string, result: DraftResult) => void;
+  restoreWorkspaceResult: () => void;
+  openWorkspaceSession: (session: Pick<Session, 'task_type' | 'context' | 'output'>) => void;
   setOutput: (output: string | ((prev: string) => string)) => void;
 
   screenshotBase64: string | null;
@@ -75,24 +81,77 @@ interface AppState {
   resetTask: () => void;
 }
 
+function workspaceSelection(project: number | null, task: string | null) {
+  const { copy, status } = openWorkspace(workspaceKey(project, task));
+  return {
+    selectedTask: task, selectedProject: project, context: copy.context,
+    output: copy.result?.text ?? '', outputSource: copy.result?.sourceContext ?? null,
+    screenshotBase64: copy.screenshotBase64, draftSaveStatus: status,
+    agentSteps: [], error: null,
+  };
+}
+
 export const useAppStore = create<AppState>()(
-  immer((set) => ({
+  immer((set, get) => ({
     selectedTask: null,
-    setSelectedTask: (task) => set((state) => { state.selectedTask = task; }),
+    setSelectedTask: (task) => {
+      const state = get();
+      if (task === state.selectedTask) return;
+      flushWorkspaces();
+      set(workspaceSelection(state.selectedProject, task));
+    },
 
     context: '',
-    setContext: (context) => set((state) => { state.context = context; }),
+    setContext: (context) => {
+      const state = get();
+      if (context === state.context) return;
+      const key = workspaceKey(state.selectedProject, state.selectedTask);
+      set({ context, ...(key ? { draftSaveStatus: editWorkspace(key, { context }) } : {}) });
+    },
 
     output: '',
+    outputSource: null,
+    draftSaveStatus: 'idle',
+    storeWorkspaceResult: (project, task, result) => {
+      const key = workspaceKey(project, task)!;
+      const status = editWorkspace(key, { result });
+      if (workspaceKey(get().selectedProject, get().selectedTask) === key) {
+        set({ output: result.text, outputSource: result.sourceContext, draftSaveStatus: status });
+      }
+    },
+    restoreWorkspaceResult: () => {
+      const state = get();
+      const { copy } = openWorkspace(workspaceKey(state.selectedProject, state.selectedTask));
+      set({ output: copy.result?.text ?? '', outputSource: copy.result?.sourceContext ?? null });
+    },
+    openWorkspaceSession: (session) => {
+      const state = get();
+      flushWorkspaces();
+      const key = workspaceKey(state.selectedProject, session.task_type)!;
+      const result = { text: session.output, sourceContext: session.context };
+      const status = editWorkspace(key, { context: session.context, result, screenshotBase64: null });
+      set({ selectedTask: session.task_type, context: session.context, output: session.output,
+        outputSource: session.context, draftSaveStatus: status, screenshotBase64: null, agentSteps: [], error: null });
+    },
     setOutput: (output) => set((state) => {
       state.output = typeof output === 'function' ? output(state.output) : output;
     }),
 
     screenshotBase64: null,
-    setScreenshotBase64: (screenshot) => set((state) => { state.screenshotBase64 = screenshot; }),
+    setScreenshotBase64: (screenshot) => {
+      const state = get();
+      const key = workspaceKey(state.selectedProject, state.selectedTask);
+      if (key) editWorkspace(key, { screenshotBase64: screenshot });
+      set({ screenshotBase64: screenshot });
+    },
 
     selectedProject: null,
-    setSelectedProject: (id) => set((state) => { state.selectedProject = id; }),
+    setSelectedProject: (id) => {
+      const state = get();
+      if (id === state.selectedProject) return;
+      flushWorkspaces();
+      set(workspaceSelection(id, state.selectedTask));
+    },
 
     currentMemory: '',
     setCurrentMemory: (memory) => set((state) => { state.currentMemory = memory; }),
@@ -159,12 +218,11 @@ export const useAppStore = create<AppState>()(
     codebaseLoaded: false,
     setCodebaseLoaded: (loaded) => set((state) => { state.codebaseLoaded = loaded; }),
 
-    resetTask: () => set((state) => {
-      state.context = '';
-      state.output = '';
-      state.screenshotBase64 = null;
-      state.error = null;
-      state.agentSteps = [];
-    }),
+    resetTask: () => {
+      const state = get();
+      const key = workspaceKey(state.selectedProject, state.selectedTask);
+      const draftSaveStatus = key ? editWorkspace(key, { context: '', result: null, screenshotBase64: null }) : 'idle';
+      set({ context: '', output: '', outputSource: null, screenshotBase64: null, error: null, agentSteps: [], draftSaveStatus });
+    },
   }))
 );

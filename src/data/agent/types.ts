@@ -10,6 +10,7 @@ export interface AgentStep {
 }
 
 export interface AgentResult {
+  status: 'complete' | 'cancelled' | 'failed';
   output: string;
   steps: AgentStep[];
   totalTokens?: number;

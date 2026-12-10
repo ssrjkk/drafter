@@ -10,18 +10,20 @@ import { t } from '../../lib/i18n';
 interface ChatActionsProps {
   loading: boolean;
   canExecute: boolean;
-  hasOutput: boolean;
+  hasWork: boolean;
   onExecute: () => void;
   onReset: () => void;
+  onStop?: () => void;
   apiKeyValid: boolean;
 }
 
 export function ChatActions({
   loading,
   canExecute,
-  hasOutput,
+  hasWork,
   onExecute,
   onReset,
+  onStop,
   apiKeyValid,
 }: ChatActionsProps) {
   return (
@@ -45,7 +47,9 @@ export function ChatActions({
             </span>
           )}
         </RippleButton>
-        {(hasOutput || loading) && (
+        {loading && onStop ? (
+          <RippleButton onClick={onStop} variant="secondary">{t('chat.stop')}</RippleButton>
+        ) : !loading && hasWork && (
           <RippleButton onClick={onReset} variant="secondary">
             {t('chat.reset')}
           </RippleButton>
