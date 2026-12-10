@@ -14,6 +14,7 @@ test('review works without a model and the example cannot overwrite a working dr
   const toggle = page.getByRole('tab', { name: 'Compare requirements', exact: true });
   await toggle.focus();
   await toggle.press('Enter');
+  await page.getByRole('button', { name: 'By ID', exact: true }).click();
   const previous = page.getByRole('textbox', { name: 'Previous requirements' });
   const next = page.getByRole('textbox', { name: 'New requirements' });
   const notes = page.getByRole('textbox', { name: 'QA notes (optional)' });

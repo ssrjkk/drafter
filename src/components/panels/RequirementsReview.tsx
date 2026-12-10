@@ -3,6 +3,8 @@ import { getLocale } from '../../lib/i18n';
 import { copyToClipboard } from '../../lib/utils';
 import { compareRequirements, EMPTY_REVIEW, MAX_REVIEW_INPUT, parseReviewDraft, type ReviewDraft, type ReviewSource } from '../../lib/requirementsReview';
 import { reviewCopy } from './requirementsReviewCopy';
+import { PlainRequirementsReview } from './PlainRequirementsReview';
+import { plainReviewCopy } from './plainReviewCopy';
 import { ReviewInspector } from './ReviewInspector';
 
 const fields: ReviewSource[] = ['previous', 'next', 'notes'];
@@ -18,9 +20,46 @@ function initialDraft(storageKey: string) {
   }
 }
 
+type ReviewMode = 'plain' | 'id';
+
 export function RequirementsReview({ projectId }: { projectId?: number | null }) {
-  const storageKey = `drafter-review-v1:${projectId ?? 'standalone'}`;
-  return <ReviewPanel key={storageKey} storageKey={storageKey} />;
+  const scope = projectId ?? 'standalone';
+  return <ReviewWorkspace key={scope} scope={scope} />;
+}
+
+function ReviewWorkspace({ scope }: { scope: number | 'standalone' }) {
+  const locale = getLocale();
+  const labels = reviewCopy[locale];
+  const modes = plainReviewCopy[locale];
+  const title = useId();
+  const idStorage = `drafter-review-v1:${scope}`;
+  const plainStorage = `drafter-review-text-v1:${scope}`;
+  const preference = `drafter-review-mode:${scope}`;
+  const [mode, setMode] = useState<ReviewMode>(() => {
+    try {
+      const chosen = localStorage.getItem(preference);
+      if (chosen === 'plain' || chosen === 'id') return chosen;
+      if (localStorage.getItem(idStorage) !== null && localStorage.getItem(plainStorage) === null) return 'id';
+    } catch { /* An unavailable preference must not block comparison. */ }
+    return 'plain';
+  });
+  const choose = (value: ReviewMode) => {
+    setMode(value);
+    try { localStorage.setItem(preference, value); } catch { /* Mode still works for this visit. */ }
+  };
+  return (
+    <section className="min-w-0 space-y-4" aria-labelledby={title}>
+      <header className="workspace-document-head">
+        <h2 id={title} className="workspace-document-title">{labels.title}</h2>
+      </header>
+      <div role="group" aria-label={modes.mode} className="review-mode">
+        <button type="button" aria-pressed={mode === 'plain'} onClick={() => choose('plain')}>{modes.plain}</button>
+        <button type="button" aria-pressed={mode === 'id'} onClick={() => choose('id')}>{modes.id}</button>
+      </div>
+      <div hidden={mode !== 'plain'}><PlainRequirementsReview storageKey={plainStorage} /></div>
+      <div hidden={mode !== 'id'}><ReviewPanel storageKey={idStorage} /></div>
+    </section>
+  );
 }
 
 function ReviewPanel({ storageKey }: { storageKey: string }) {
@@ -81,59 +120,56 @@ function ReviewPanel({ storageKey }: { storageKey: string }) {
   ].join('\n\n');
 
   return (
-    <section className="min-w-0 space-y-4" aria-labelledby={`${helpId}-title`}>
-      <header className="workspace-document-head">
-        <h2 id={`${helpId}-title`} className="workspace-document-title">{labels.title}</h2>
-        <button type="button" onClick={toggleDemo} className={quietButton}>{demo ? labels.closeDemo : labels.demo}</button>
-      </header>
-      <div className="space-y-3">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-(--workspace-muted)">{labels.description}</p>
-        {demo && <p className="rounded-md bg-teal-50 p-2 text-sm text-teal-900 dark:bg-teal-950/40 dark:text-teal-100">{labels.demoNotice}</p>}
-        <p id={helpId} className="text-sm text-gray-700 dark:text-gray-300">{labels.format}</p>
-        <div className="review-sources">
-          {fields.map(field => (
-            <label key={field} className="min-w-0 space-y-1 text-sm text-(--workspace-ink)">
-              <span>{labels.labels[field]}</span>
-              <textarea aria-describedby={helpId} className={fieldClass}
-                rows={field === 'notes' ? 3 : 5} maxLength={MAX_REVIEW_INPUT}
-                value={active[field]} onChange={event => update(field, event.target.value)} />
-            </label>
-          ))}
-        </div>
-        {!demo && saveFailed && (
-          <div role="alert" className="space-y-2 rounded-md border border-amber-300 p-2 text-sm text-amber-900 dark:border-amber-700 dark:text-amber-200">
-            <p>{labels.unsaved}</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={quietButton} onClick={() => void exportReview(textOfDraft())}>{labels.copyDraft}</button>
-              <button type="button" className={quietButton} onClick={reloadDraft}>{labels.reload}</button>
-            </div>
-          </div>
-        )}
-        {result.issues.length > 0 ? (
-          <ul className="list-disc space-y-1 ps-5 text-sm text-amber-900 dark:text-amber-200" aria-live="polite">
-            {result.issues.slice(0, 10).map((issue, index) => (
-              <li key={index} className="break-words">
-                {labels.labels[issue.source]}{issue.line > 0 ? ` · ${issue.line}` : ''}: {labels.issue[issue.kind](issue.id)}
-              </li>
-            ))}
-            {result.issues.length > 10 && <li>+{result.issues.length - 10}</li>}
-          </ul>
-        ) : result.rows.length === 0 ? (
-          <p className="text-sm text-gray-700 dark:text-gray-300">{labels.empty}</p>
-        ) : (
-          <div className="space-y-2">
-            <p className="text-sm text-gray-700 dark:text-gray-300">{labels.guide}</p>
-            {!active.next.trim() && <p className="text-sm text-amber-900 dark:text-amber-200">{labels.removedOnly}</p>}
-            <div className="review-packet review-packet--result">
-              <ReviewInspector rows={result.rows} />
-            </div>
-            <button type="button" className={quietButton} onClick={() => void exportReview(reviewText())}>{labels.copy}</button>
-          </div>
-        )}
-        <div role="status" aria-live="polite" className="text-sm text-gray-700 dark:text-gray-300">
-          {copyStatus === 'copied' ? labels.copied : copyStatus === 'failed' ? labels.copyFailed : null}
-        </div>
+        <button type="button" onClick={toggleDemo} className={quietButton}>{demo ? labels.closeDemo : labels.demo}</button>
       </div>
-    </section>
+      {demo && <p className="rounded-md bg-teal-50 p-2 text-sm text-teal-900 dark:bg-teal-950/40 dark:text-teal-100">{labels.demoNotice}</p>}
+      <p id={helpId} className="text-sm text-gray-700 dark:text-gray-300">{labels.format}</p>
+      <div className="review-sources">
+        {fields.map(field => (
+          <label key={field} className="min-w-0 space-y-1 text-sm text-(--workspace-ink)">
+            <span>{labels.labels[field]}</span>
+            <textarea aria-describedby={helpId} className={fieldClass}
+              rows={field === 'notes' ? 3 : 5} maxLength={MAX_REVIEW_INPUT}
+              value={active[field]} onChange={event => update(field, event.target.value)} />
+          </label>
+        ))}
+      </div>
+      {!demo && saveFailed && (
+        <div role="alert" className="space-y-2 rounded-md border border-amber-300 p-2 text-sm text-amber-900 dark:border-amber-700 dark:text-amber-200">
+          <p>{labels.unsaved}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={quietButton} onClick={() => void exportReview(textOfDraft())}>{labels.copyDraft}</button>
+            <button type="button" className={quietButton} onClick={reloadDraft}>{labels.reload}</button>
+          </div>
+        </div>
+      )}
+      {result.issues.length > 0 ? (
+        <ul className="list-disc space-y-1 ps-5 text-sm text-amber-900 dark:text-amber-200" aria-live="polite">
+          {result.issues.slice(0, 10).map((issue, index) => (
+            <li key={index} className="break-words">
+              {labels.labels[issue.source]}{issue.line > 0 ? ` · ${issue.line}` : ''}: {labels.issue[issue.kind](issue.id)}
+            </li>
+          ))}
+          {result.issues.length > 10 && <li>+{result.issues.length - 10}</li>}
+        </ul>
+      ) : result.rows.length === 0 ? (
+        <p className="text-sm text-gray-700 dark:text-gray-300">{labels.empty}</p>
+      ) : (
+        <div className="space-y-2">
+          <p className="text-sm text-gray-700 dark:text-gray-300">{labels.guide}</p>
+          {!active.next.trim() && <p className="text-sm text-amber-900 dark:text-amber-200">{labels.removedOnly}</p>}
+          <div className="review-packet review-packet--result">
+            <ReviewInspector rows={result.rows} />
+          </div>
+          <button type="button" className={quietButton} onClick={() => void exportReview(reviewText())}>{labels.copy}</button>
+        </div>
+      )}
+      <div role="status" aria-live="polite" className="text-sm text-gray-700 dark:text-gray-300">
+        {copyStatus === 'copied' ? labels.copied : copyStatus === 'failed' ? labels.copyFailed : null}
+      </div>
+    </div>
   );
 }
