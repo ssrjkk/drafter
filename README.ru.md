@@ -17,7 +17,7 @@
 
 ## Скриншоты
 
-<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter в браузере: сетка модулей, список проектов и память" width="900"/></a>
+<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter в браузере: каталог задач, проекты и заметки" width="900"/></a>
 
 Живое демо: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — скриншот снят с задеплоенной сборки без настроенного AI-ключа, поэтому баннер «Требуется API ключ AI» — это реальное состояние, а не макет.
 

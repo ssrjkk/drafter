@@ -15,9 +15,9 @@
 
 **[Russian / Русский](README.ru.md)**
 
-<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter in the browser: module grid, project list, and memory" width="900"/></a>
+<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter task index, project list and notes (Russian interface)" width="900"/></a>
 
-Live demo: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — the screenshot is the deployed build with no AI key configured, so the "AI key required" banner is the real state.
+Live demo: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — the screenshot shows the task index before an API key is added.
 
 </div>
 
