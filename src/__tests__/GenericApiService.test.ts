@@ -66,6 +66,13 @@ describe('GenericApiService', () => {
     expect(headers['Authorization']).toBe('Bearer new-key');
   });
 
+  it('does not submit a screenshot to a text-only model', async () => {
+    const options = { systemPrompt: 'sys', userMessage: 'msg', screenshotBase64: 'synthetic' };
+    await expect(svc.execute(options)).resolves.toMatchObject({ success: false, error: expect.stringMatching(/image inputs/) });
+    await expect(svc.executeWithRetry(options)).resolves.toMatchObject({ success: false });
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it('returns error when no api key', async () => {
     const noKeySvc = new GenericApiService({
       apiKey: '',

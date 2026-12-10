@@ -33,6 +33,7 @@ test('clears persisted history and keeps it empty after reloading', async ({ unl
   }));
   await createProject(page, 'History project');
   await page.getByRole('button', { name: 'AI API key is required' }).click();
+  await page.getByLabel('Select the connection provider', { exact: true }).selectOption('groq');
   await page.getByLabel('API Key', { exact: true }).fill('gsk_regression_test_key_0000000000000000000');
   await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: /^Select task / }).first().click();

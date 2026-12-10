@@ -41,7 +41,7 @@ export function buildPrompt(taskId: string, context: string, projectMemory?: str
     return result;
   }
 
-  let userPrompt = prompt.userTemplate.replace(/\{context\}/g, context);
+  let userPrompt = prompt.userTemplate.replace(/\{context\}/g, () => context);
 
   if (projectMemory) {
     userPrompt = `## Project Memory/Context\n${projectMemory}\n\n${userPrompt}`;

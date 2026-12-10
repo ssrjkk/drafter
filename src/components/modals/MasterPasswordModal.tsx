@@ -11,9 +11,10 @@ import { t } from '../../lib/i18n';
 
 interface MasterPasswordModalProps {
   onSuccess: () => void;
+  onCancel?: () => void;
 }
 
-export function MasterPasswordModal({ onSuccess }: MasterPasswordModalProps) {
+export function MasterPasswordModal({ onSuccess, onCancel }: MasterPasswordModalProps) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isNewUser, setIsNewUser] = useState<boolean | null>(null);
@@ -163,6 +164,14 @@ export function MasterPasswordModal({ onSuccess }: MasterPasswordModalProps) {
           >
             {loading ? t('masterPassword.initializing') : locked ? t('masterPassword.locked') : isNewUser ? t('masterPassword.createButton') : t('masterPassword.unlock')}
           </button>
+          {onCancel && <button
+            type="button"
+            onClick={onCancel}
+            disabled={loading}
+            className="w-full rounded-lg px-4 py-2.5 text-sm text-gray-700 underline dark:text-gray-200"
+          >
+            {t('common.cancel')}
+          </button>}
         </form>
       </div>
     </div>

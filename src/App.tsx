@@ -12,7 +12,7 @@ import { SkeletonCard } from './components/ui/Skeleton';
 import { ToastProvider, useToast } from './components/ui/Toast';
 import { useDatabase } from './hooks/useDatabase';
 import { useAppLifecycle } from './hooks/useAppLifecycle';
-import { loadApiKey } from './lib';
+import { loadProviderCredentials } from './lib/providerCredentials';
 import { ErrorService } from './lib/errorService';
 import { keyManager } from './lib/keyManagement';
 import { sanitizeErrorForDisplay } from './lib/utils';
@@ -46,7 +46,7 @@ export default function App() {
 
 function AppInner() {
   const showApiKeyInput = useAppStore((s) => s.showApiKeyInput);
-  const setApiKey = useAppStore((s) => s.setApiKey);
+  const setProviderKey = useAppStore((s) => s.setProviderKey);
   const setShowApiKeyInput = useAppStore((s) => s.setShowApiKeyInput);
   const db = useDatabase();
   const [keyReady, setKeyReady] = useState(false);
@@ -100,11 +100,14 @@ function AppInner() {
   }, []);
 
   const handleMasterPasswordSuccess = () => {
-    setKeyReady(true);
-    loadApiKey().then((decrypted) => {
-      if (decrypted) setApiKey(decrypted);
-    }).catch((err) => {
-      ErrorService.report('DECRYPT', `post-master-load: ${err instanceof Error ? err.message : String(err)}`);
+    // Populate the vault before exposing controls; a late load cannot replace an edit.
+    let unreadable = false;
+    void loadProviderCredentials(() => { unreadable = true; }).then((keys) => {
+      for (const [provider, key] of Object.entries(keys)) {
+        setProviderKey(provider as Parameters<typeof setProviderKey>[0], key);
+      }
+      if (unreadable) addToast(t('apiKey.reloadFailed'), 'error');
+      setKeyReady(true);
     });
   };
 

@@ -10,7 +10,7 @@ import { LIMITS, PROTOTYPE_POLLUTION_KEYS } from '../lib/constants';
 import type { MemoryEntry } from '../types/memory';
 import type { AgentStep } from '../data/agent/types';
 import type { Session } from '../domain/entities/Session';
-import type { AiProvider } from '../data/api/types';
+import { getDefaultModelForProvider, type AiProvider } from '../data/api/types';
 import { editWorkspace, flushWorkspaces, openWorkspace, workspaceKey, type DraftResult, type DraftSaveStatus } from '../lib/workspaceDrafts';
 
 interface AppState {
@@ -57,7 +57,8 @@ interface AppState {
   setError: (error: string | null) => void;
 
   apiKey: string;
-  setApiKey: (key: string) => void;
+  apiKeys: Partial<Record<AiProvider, string>>;
+  setProviderKey: (provider: AiProvider, key: string) => void;
 
   apiKeyValid: boolean;
   setApiKeyValid: (valid: boolean) => void;
@@ -190,15 +191,28 @@ export const useAppStore = create<AppState>()(
     setError: (error) => set((state) => { state.error = error; }),
 
     apiKey: '',
-    setApiKey: (key) => set((state) => { state.apiKey = key; }),
+    apiKeys: {},
+    setProviderKey: (provider, key) => set((state) => {
+      if (key) state.apiKeys[provider] = key;
+      else delete state.apiKeys[provider];
+      if (state.provider === provider) {
+        state.apiKey = key;
+        state.apiKeyValid = !!key;
+      }
+    }),
 
     apiKeyValid: false,
     setApiKeyValid: (valid) => set((state) => { state.apiKeyValid = valid; }),
 
     provider: 'claude',
-    setProvider: (provider) => set((state) => { state.provider = provider; }),
+    setProvider: (provider) => set((state) => {
+      if (state.provider !== provider) state.model = getDefaultModelForProvider(provider).id;
+      state.provider = provider;
+      state.apiKey = state.apiKeys[provider] ?? '';
+      state.apiKeyValid = !!state.apiKey;
+    }),
 
-    model: 'claude-sonnet-4-20250514',
+    model: getDefaultModelForProvider('claude').id,
     setModel: (model) => set((state) => { state.model = model; }),
 
     agentSteps: [],

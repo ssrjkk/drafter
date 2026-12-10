@@ -157,7 +157,8 @@ export class GenericApiService {
   }
 
   /** Pre-flight guards shared by both `execute` and `executeWithRetry`. */
-  private preflight(): string | null {
+  private preflight(options: GenericExecuteOptions): string | null {
+    if (options.screenshotBase64 && !this.supportsVision()) return 'This model does not support image inputs';
     if (!this.config.apiKey) return 'API key is required';
     if (this.isOffline()) return 'No internet connection';
     if (!RateLimiter.consumeSlot()) {
@@ -342,7 +343,7 @@ export class GenericApiService {
 
   /** Single HTTP attempt — no retries. */
   async execute(options: GenericExecuteOptions): Promise<ApiResult> {
-    const guard = this.preflight();
+    const guard = this.preflight(options);
     if (guard) return { success: false, error: guard };
 
     const { requestId, controller } = this.beginRequest();
@@ -359,7 +360,7 @@ export class GenericApiService {
     let lastError = 'Request failed';
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      const guard = this.preflight();
+      const guard = this.preflight(options);
       if (guard) return { success: false, error: guard };
 
       const { requestId, controller } = this.beginRequest();

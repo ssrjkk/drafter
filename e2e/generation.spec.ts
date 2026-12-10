@@ -10,9 +10,10 @@ test('uses the selected model on the first run and displays provider failures', 
     });
   });
   await page.getByRole('button', { name: 'AI API key is required' }).click();
+  await page.getByLabel('Select the connection provider', { exact: true }).selectOption('groq');
   await page.getByLabel('API Key', { exact: true }).fill('gsk_regression_test_key_0000000000000000000');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('API Connected')).toBeVisible();
+  await expect(page.getByText('Key set')).toBeVisible();
 
   await page.getByRole('button', { name: /^Select task / }).first().click();
   await page.locator('select[aria-label="Provider"]').selectOption('groq');
@@ -29,4 +30,48 @@ test('uses the selected model on the first run and displays provider failures', 
   await expect(page.getByRole('alert').filter({ hasText: 'The test provider rejected the request.' })).toBeVisible();
   expect(requests).toEqual([expect.objectContaining({ model: alternate })]);
   await expect(execute).toBeEnabled();
+});
+
+test('requires a key for the selected provider and blocks image analysis on a text-only model', async ({ unlockedPage: page }) => {
+  await page.getByRole('button', { name: 'AI API key is required' }).click();
+  await page.getByLabel('Select the connection provider', { exact: true }).selectOption('groq');
+  await page.getByLabel('API Key', { exact: true }).fill('gsk_synthetic_browser_key_00000000000000000');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Select task Screenshot', exact: true }).click();
+  const image = { name: 'audit.png', mimeType: 'image/png', buffer: Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4+PEjAAWqAtSTD7mmAAAAAElFTkSuQmCC', 'base64',
+  ) };
+  await page.locator('input[type=file][accept="image/*"]').setInputFiles(image);
+  await expect(page.getByRole('img', { name: 'Screenshot preview' })).toBeVisible();
+  await expect(page.getByText('Select an image-capable model to analyze the screenshot.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Execute', exact: true })).toBeDisabled();
+
+  await page.getByLabel('Provider', { exact: true }).selectOption('openai');
+  await expect(page.getByText('Select an image-capable model to analyze the screenshot.')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'AI API key is required' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Execute', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'AI API key is required' }).click();
+  await expect(page.getByLabel('API Key', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Select the connection provider', { exact: true })).toHaveValue('openai');
+});
+
+test('can opt into an encrypted provider connection and reuse it after reloading', async ({ unlockedPage: page }) => {
+  await page.getByRole('button', { name: 'AI API key is required' }).click();
+  await page.getByLabel('Select the connection provider', { exact: true }).selectOption('groq');
+  await page.getByLabel('API Key', { exact: true }).fill('gsk_synthetic_browser_key_00000000000000000');
+  await page.getByRole('button', { name: 'Create a master password to keep keys', exact: true }).click();
+  await page.getByLabel('Master password', { exact: true }).fill('SyntheticVault123!');
+  await page.getByLabel('Confirm password', { exact: true }).fill('SyntheticVault123!');
+  await page.getByRole('button', { name: 'Create Password', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: /API Key.*Groq/i });
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Key set', { exact: true })).toBeVisible();
+
+  await page.reload();
+  await page.getByLabel('Master password', { exact: true }).fill('SyntheticVault123!');
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
+  await page.getByRole('button', { name: 'Select task Test Cases', exact: true }).click();
+  await page.getByLabel('Provider', { exact: true }).selectOption('groq');
+  await expect(page.getByText('Key set', { exact: true })).toBeVisible();
 });

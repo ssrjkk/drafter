@@ -5,6 +5,8 @@
  * @author ssrjkk
  */
 
+import { getModelInfo } from '../../data/api/types';
+import { useAppStore } from '../../store/useAppStore';
 import { memo, useCallback, useEffect, useState, RefObject } from 'react';
 import { GlassCard, AutoResizeTextarea } from '../ui';
 import { ChatHeader } from './ChatHeader';
@@ -89,10 +91,15 @@ export const ChatArea = memo(function ChatArea({
     onContextChange(next);
   };
 
+  const selectedProvider = useAppStore((state) => state.provider);
+  const selectedModel = useAppStore((state) => state.model);
+  const unsupportedImage = selectedTask === 'screenshot_analysis'
+    && getModelInfo(selectedProvider, selectedModel)?.supportsVision !== true;
+
   const canExecute =
     selectedTask &&
     (selectedTask === 'screenshot_analysis' ? hasScreenshot : context.trim()) &&
-    apiKeyValid;
+    apiKeyValid && !unsupportedImage;
 
   const hints = [
     t('chat.hintLogin'),
@@ -162,6 +169,9 @@ export const ChatArea = memo(function ChatArea({
         </div>
       </GlassCard>
 
+      {unsupportedImage && <p role="status" className="text-sm text-gray-700 dark:text-gray-300">
+        {t('chat.visionRequired')}
+      </p>}
       <ChatActions
         loading={loading}
         canExecute={!!canExecute}
