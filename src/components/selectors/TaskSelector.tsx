@@ -5,7 +5,7 @@
  */
 
 import { useState, useMemo } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, RefObject } from 'react';
 import { GlassCard } from '../ui';
 import { TASK_TYPES, TASK_CATEGORIES, type TaskCategory, type TaskType } from '../../config';
 import { t } from '../../lib/i18n';
@@ -13,6 +13,7 @@ import { t } from '../../lib/i18n';
 interface TaskSelectorProps {
   selectedTask: string | null;
   onSelect: (taskId: string) => void;
+  searchRef?: RefObject<HTMLInputElement | null>;
 }
 
 const CATEGORY_ICONS: Record<TaskCategory, string> = {
@@ -23,7 +24,7 @@ const CATEGORY_ICONS: Record<TaskCategory, string> = {
   setup: '🔧',
 };
 
-export function TaskSelector({ selectedTask, onSelect }: TaskSelectorProps) {
+export function TaskSelector({ selectedTask, onSelect, searchRef }: TaskSelectorProps) {
   const [activeCategory, setActiveCategory] = useState<TaskCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -50,6 +51,7 @@ export function TaskSelector({ selectedTask, onSelect }: TaskSelectorProps) {
       <div className="space-y-3">
         <div className="relative">
           <input
+            ref={searchRef}
             type="text"
             placeholder={t('task.search')}
             value={searchQuery}
@@ -126,6 +128,7 @@ function TaskCard({ task, isSelected, onClick }: TaskCardProps) {
       role="button"
       tabIndex={0}
       aria-label={t('task.selectTask', { label: task.label })}
+      aria-pressed={isSelected}
       className={`relative p-3 rounded-lg cursor-pointer transition-all duration-200 ${
         isSelected 
           ? 'bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/50' 

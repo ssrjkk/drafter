@@ -48,6 +48,10 @@ const messages: Record<Locale, NestedMessages> = {
       none: 'No projects yet',
     },
     task: {
+      pick: 'Choose a task to get started',
+      current: 'Selected task',
+      change: 'Change task',
+      closePicker: 'Hide task picker',
       search: 'Search modules...',
       searchLabel: 'Search task modules',
       clearSearch: 'Clear search',
@@ -356,6 +360,10 @@ const messages: Record<Locale, NestedMessages> = {
       none: 'Проектов пока нет',
     },
     task: {
+      pick: 'Выберите задачу, чтобы начать',
+      current: 'Выбранная задача',
+      change: 'Сменить задачу',
+      closePicker: 'Свернуть список задач',
       search: 'Поиск модулей...',
       searchLabel: 'Поиск модулей задач',
       clearSearch: 'Очистить поиск',
@@ -664,6 +672,10 @@ const messages: Record<Locale, NestedMessages> = {
       none: 'Проектів поки немає',
     },
     task: {
+      pick: 'Виберіть завдання, щоб почати',
+      current: 'Вибране завдання',
+      change: 'Змінити завдання',
+      closePicker: 'Згорнути список завдань',
       search: 'Пошук модулів...',
       searchLabel: 'Пошук модулів завдань',
       clearSearch: 'Очистити пошук',

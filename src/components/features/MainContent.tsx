@@ -4,10 +4,12 @@
  * @author ssrjkk
  */
 
-import { memo, useState, RefObject } from 'react';
+import { memo, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { TaskSelector } from '../selectors/TaskSelector';
 import { LazyChatArea, LazyCodebasePanel, LazySessionHistory, LazyScreenshotUploader, LazySuspense } from './LazyComponents';
-import { Tabs } from '../ui';
+import { GlassCard, Tabs } from '../ui';
+import { TASK_TYPES } from '../../config';
+import { t } from '../../lib/i18n';
 import type { TabType } from '../../types';
 import type { AgentStep } from '../../data/agent/types';
 import type { CodebaseProvider } from '../../data/codebase/CodebaseProvider';
@@ -71,6 +73,45 @@ export const MainContent = memo(function MainContent({
   onScreenshotChange,
 }: MainContentProps) {
   const [activeTab, setActiveTab] = useState<TabType>('new');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerId = useId();
+  const pickerButton = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const pendingFocus = useRef<'search' | 'summary' | null>(null);
+  const task = TASK_TYPES.find(item => item.id === selectedTask);
+  const choosingTask = !selectedTask || pickerOpen;
+  const screenshot = selectedTask === 'screenshot_analysis';
+
+  useEffect(() => {
+    const target = pendingFocus.current === 'search' ? searchInput.current
+      : pendingFocus.current === 'summary' ? pickerButton.current : null;
+    if (target) {
+      target.focus();
+      pendingFocus.current = null;
+    }
+  }, [activeTab, pickerOpen, selectedTask]);
+
+  const togglePicker = () => {
+    pendingFocus.current = pickerOpen ? 'summary' : 'search';
+    setPickerOpen(!pickerOpen);
+  };
+
+  const selectTask = (id: string) => {
+    if (screenshot && id !== selectedTask) onScreenshotChange(null);
+    if (id === 'screenshot_analysis' && agentMode) onModeChange?.('prompt');
+    pendingFocus.current = 'summary';
+    onSelectTask(id);
+    setPickerOpen(false);
+  };
+
+  const loadSession = (session: Session) => {
+    if (screenshot || session.task_type === 'screenshot_analysis') onScreenshotChange(null);
+    if (session.task_type === 'screenshot_analysis' && agentMode) onModeChange?.('prompt');
+    onLoadSession(session);
+    setPickerOpen(false);
+    setActiveTab('new');
+    pendingFocus.current = 'summary';
+  };
 
   const mainTabs = [
     { id: 'new', label: 'New', icon: '✨' },
@@ -82,75 +123,70 @@ export const MainContent = memo(function MainContent({
     { id: 'agent', label: 'Agent', accentColor: 'emerald' },
   ];
 
-  if (selectedTask === 'screenshot_analysis') {
-    return (
-      <div className="space-y-6">
-        <LazySuspense>
-          <LazyScreenshotUploader
-            context={context}
-            onContextChange={onContextChange}
-            maxContextLength={maxContextLength}
-            onError={onContextError}
-            error={error}
-            onScreenshotChange={onScreenshotChange}
-          />
-        </LazySuspense>
-
-        <LazySuspense>
-          <LazyChatArea
-            context={context}
-            onContextChange={onContextChange}
-            output={output}
-            loading={loading}
-            error={error}
-            maxContextLength={maxContextLength}
-            selectedTask={selectedTask}
-            apiKeyValid={apiKeyValid}
-            onExecute={onExecute}
-            onReset={onReset}
-            onCopy={onCopy}
-            contextError={contextError}
-            onContextError={onContextError}
-            outputRef={outputRef}
-            agentSteps={agentSteps}
-            agentMode={agentMode}
-            codebaseConnected={codebaseConnected}
-          />
-        </LazySuspense>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-5">
       <Tabs tabs={mainTabs} activeTab={activeTab} onChange={(id) => setActiveTab(id as TabType)} />
 
       {activeTab === 'history' ? (
         <LazySuspense>
           <LazySessionHistory
             sessions={sessions}
-            onLoadSession={onLoadSession}
+            onLoadSession={loadSession}
             onClearHistory={onClearHistory}
           />
         </LazySuspense>
       ) : (
         <>
-          {!selectedTask && (
-            <div className="text-center py-2">
-              <p className="text-sm text-gray-500">Pick a task type below to get started</p>
-            </div>
+          {selectedTask && (
+            <GlassCard className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
+              <div className="flex min-w-0 items-center gap-3">
+                {task && (
+                  <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sm"
+                    style={{ backgroundColor: `${task.color}20` }}>
+                    {task.icon}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs text-gray-600 dark:text-gray-400">{t('task.current')}</p>
+                  <h2 className="break-words text-sm font-semibold text-gray-900 dark:text-gray-100">{task?.label ?? selectedTask}</h2>
+                </div>
+              </div>
+              <button
+                ref={pickerButton}
+                type="button"
+                aria-controls={pickerId}
+                aria-expanded={pickerOpen}
+                onClick={togglePicker}
+                className="min-h-10 rounded-lg border border-gray-300 bg-white/80 px-3 text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 dark:border-white/15 dark:bg-white/5 dark:text-gray-100 dark:hover:bg-white/10"
+              >
+                {pickerOpen ? t('task.closePicker') : t('task.change')}
+              </button>
+            </GlassCard>
           )}
-          <TaskSelector selectedTask={selectedTask} onSelect={onSelectTask} />
 
-          <LazySuspense>
-            <LazyCodebasePanel
-              provider={codebaseProvider ?? null}
-              onConnect={onCodebaseConnect ?? (() => {})}
-              onDisconnect={onCodebaseDisconnect ?? (() => {})}
-            />
-          </LazySuspense>
+          <div id={pickerId} hidden={!choosingTask}>
+            {choosingTask && (
+              <>
+                {!selectedTask && <p className="mb-3 text-center text-sm text-gray-600 dark:text-gray-400">{t('task.pick')}</p>}
+                <TaskSelector selectedTask={selectedTask} onSelect={selectTask} searchRef={searchInput} />
+              </>
+            )}
+          </div>
 
-          {codebaseConnected && onModeChange && (
+          {screenshot && (
+            <LazySuspense>
+              <LazyScreenshotUploader
+                context={context}
+                onContextChange={onContextChange}
+                maxContextLength={maxContextLength}
+                onError={onContextError}
+                error={error}
+                onScreenshotChange={onScreenshotChange}
+              />
+            </LazySuspense>
+          )}
+
+          {!screenshot && codebaseConnected && onModeChange && (
             <Tabs
               tabs={modeTabs}
               activeTab={agentMode ? 'agent' : 'prompt'}
@@ -176,8 +212,18 @@ export const MainContent = memo(function MainContent({
                 onContextError={onContextError}
                 outputRef={outputRef}
                 agentSteps={agentSteps}
-                agentMode={agentMode}
+                agentMode={agentMode && !screenshot}
                 codebaseConnected={codebaseConnected}
+              />
+            </LazySuspense>
+          )}
+
+          {!screenshot && (
+            <LazySuspense>
+              <LazyCodebasePanel
+                provider={codebaseProvider ?? null}
+                onConnect={onCodebaseConnect ?? (() => {})}
+                onDisconnect={onCodebaseDisconnect ?? (() => {})}
               />
             </LazySuspense>
           )}
