@@ -1,9 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { getLocale } from '../../lib/i18n';
 import { copyToClipboard } from '../../lib/utils';
 import { compareRequirements, EMPTY_REVIEW, MAX_REVIEW_INPUT, parseReviewDraft, type ReviewDraft, type ReviewSource } from '../../lib/requirementsReview';
 import { reviewCopy } from './requirementsReviewCopy';
-import { ReviewInspector } from './ReviewPacket';
+import { ReviewInspector } from './ReviewInspector';
 
 const fields: ReviewSource[] = ['previous', 'next', 'notes'];
 const quietButton = 'inline-flex min-h-10 items-center rounded-md border border-gray-300 px-3 py-1 text-sm text-gray-800 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-50 dark:border-white/20 dark:text-gray-100 dark:hover:bg-white/10';
@@ -18,31 +18,20 @@ function initialDraft(storageKey: string) {
   }
 }
 
-export function RequirementsReview({ projectId, focusRequest = 0 }: { projectId?: number | null; focusRequest?: number }) {
+export function RequirementsReview({ projectId }: { projectId?: number | null }) {
   const storageKey = `drafter-review-v1:${projectId ?? 'standalone'}`;
-  return <ReviewPanel key={storageKey} storageKey={storageKey} focusRequest={focusRequest} />;
+  return <ReviewPanel key={storageKey} storageKey={storageKey} />;
 }
 
-function ReviewPanel({ storageKey, focusRequest }: { storageKey: string; focusRequest: number }) {
+function ReviewPanel({ storageKey }: { storageKey: string }) {
   const labels = reviewCopy[getLocale()];
   const helpId = useId();
-  const section = useRef<HTMLDetailsElement>(null);
-  const firstField = useRef<HTMLTextAreaElement>(null);
-  const handledFocusRequest = useRef(focusRequest);
   const [restored] = useState(() => initialDraft(storageKey));
   const [draft, setDraft] = useState(restored.draft);
   const [saveFailed, setSaveFailed] = useState(restored.failed);
   const savedRaw = useRef(restored.raw);
   const [demo, setDemo] = useState<ReviewDraft | null>(null);
   const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null);
-  useEffect(() => {
-    if (focusRequest === handledFocusRequest.current) return;
-    handledFocusRequest.current = focusRequest;
-    setDemo(null);
-    setCopyStatus(null);
-    if (section.current) section.current.open = true;
-    firstField.current?.focus();
-  }, [focusRequest]);
   const active = demo ?? draft;
   const result = useMemo(() => compareRequirements(active), [active]);
   const toggleDemo = () => {
@@ -92,7 +81,7 @@ function ReviewPanel({ storageKey, focusRequest }: { storageKey: string; focusRe
   ].join('\n\n');
 
   return (
-    <details ref={section} className="min-w-0 border-b border-(--workspace-border)">
+    <details className="min-w-0 border-b border-(--workspace-border)">
       <summary className="min-h-10 cursor-pointer px-1 py-2.5 text-sm font-semibold text-(--workspace-accent) hover:bg-(--workspace-hover)">
         {labels.title}
       </summary>
@@ -107,7 +96,7 @@ function ReviewPanel({ storageKey, focusRequest }: { storageKey: string; focusRe
           {fields.map(field => (
             <label key={field} className={`min-w-0 space-y-1 text-sm text-gray-800 dark:text-gray-200 ${field === 'notes' ? 'md:col-span-2' : ''}`}>
               <span>{labels.labels[field]}</span>
-              <textarea ref={field === 'previous' ? firstField : undefined} aria-describedby={helpId} className={fieldClass}
+              <textarea aria-describedby={helpId} className={fieldClass}
                 rows={field === 'notes' ? 3 : 5} maxLength={MAX_REVIEW_INPUT}
                 value={active[field]} onChange={event => update(field, event.target.value)} />
             </label>

@@ -326,13 +326,6 @@
     border: 1px solid var(--packet-rule);
     border-inline-start: 4px solid #508277;
   }
-  .review-packet-heading { padding: clamp(.8rem, 2.35vw, 1.55rem); border-bottom: 1px solid var(--packet-rule); }
-  .review-packet-kicker { color: var(--packet-accent); font-size: .7rem; font-weight: 750; letter-spacing: .065em; }
-  .review-packet-heading h2 {
-    font: 500 clamp(1.45rem, 3.6vw, 2.65rem)/1.11 Georgia, 'Times New Roman', serif;
-    letter-spacing: -.025em; margin: .33rem 0; text-wrap: balance; overflow-wrap: anywhere;
-  }
-  .review-packet-intro { max-width: 53ch; font-size: .83rem; line-height: 1.38; color: var(--packet-muted); }
   .review-packet-body { min-width: 0; display: grid; grid-template-columns: minmax(10rem, .7fr) minmax(0, 1.7fr); }
   .review-packet-index { border-inline-end: 1px solid var(--packet-rule); min-width: 0; padding: .3rem 0; }
   .review-packet-index button {
@@ -354,19 +347,8 @@
   .review-packet-versions [data-version='after'] mark { background: #cadfbb; }
   .review-packet-note { margin-top: .65rem; font-size: .75rem; line-height: 1.38; overflow-wrap: anywhere; }
   .review-packet-note strong { margin-inline-end: .33rem; color: var(--packet-accent); }
-  .review-packet-actions {
-    border-top: 1px solid var(--packet-rule); display: flex; flex-wrap: wrap; gap: .35rem .85rem;
-    align-items: center; padding: .65rem clamp(.75rem, 2.35vw, 1.55rem);
-  }
-  .review-packet-actions button { min-height: 2.5rem; display: inline-flex; align-items: center; gap: .55rem; font-size: .8rem; font-weight: 650; }
-  .review-packet-start { background: #154c41; color: #fffaf0; padding: .4rem .75rem; }
-  .review-packet-start:hover { background: #0b392f; }
-  .review-packet-start svg { width: 1rem; height: 1rem; }
   .review-packet--result .review-packet-index { max-height: 23rem; overflow-y: auto; }
-  .review-packet-tools { color: var(--packet-accent); padding: .3rem .25rem; text-align: start; }
-  .review-packet-tools:hover { text-decoration: underline; text-underline-offset: .2em; }
   .review-packet button:focus-visible { outline-color: #1a6859; outline-offset: -2px; }
-  .review-packet-start:focus-visible { outline-color: #fffaf0 !important; }
   @media (max-width: 39rem) {
     .review-packet-body { grid-template-columns: minmax(0, 1fr); }
     .review-packet-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-inline-end: 0; border-bottom: 1px solid var(--packet-rule); }

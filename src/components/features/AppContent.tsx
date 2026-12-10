@@ -4,7 +4,7 @@
  * @author ssrjkk
  */
 
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { MainContent } from './MainContent';
 import { Onboarding } from '../modals/Onboarding';
@@ -20,7 +20,7 @@ import { useExecution } from '../../hooks/useExecution';
 import { useCodebase } from '../../hooks/useCodebase';
 import { useMemoryEntries } from '../../hooks/useMemoryEntries';
 import { copyToClipboard } from '../../lib';
-import { SECURITY_CONFIG } from '../../config';
+import { SECURITY_CONFIG, TASK_TYPES } from '../../config';
 import { useAppStore } from '../../store/useAppStore';
 
 type UseDatabaseReturn = ReturnType<typeof useDatabase>;
@@ -81,6 +81,13 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
     handleClearHistory,
     dirtyMemory,
   } = useProjectData(db);
+
+  const workspaceLoaded = useRef(false);
+  useLayoutEffect(() => {
+    if (workspaceLoaded.current) return;
+    workspaceLoaded.current = true;
+    useAppStore.getState().restoreRecentWorkspace(projects.map(project => project.id), TASK_TYPES.map(task => task.id));
+  }, [projects]);
 
   const { codebaseProvider, handleConnect, handleDisconnect } = useCodebase();
 

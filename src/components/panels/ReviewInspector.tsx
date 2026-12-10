@@ -1,30 +1,14 @@
 import { useId, useState } from 'react';
 import { getLocale, type Locale } from '../../lib/i18n';
-import { compareRequirements, type ReviewRow } from '../../lib/requirementsReview';
+import type { ReviewRow } from '../../lib/requirementsReview';
 import { reviewCopy } from './requirementsReviewCopy';
 
 const copy: Record<Locale, {
-  example: string; title: string; introduction: string; changes: string; before: string;
-  after: string; note: string; missing: string; start: string; tools: string;
+  changes: string; before: string; after: string; note: string; missing: string;
 }> = {
-  en: {
-    example: 'Sample review · Delivery', title: 'The delivery cutoff moved',
-    introduction: 'The requirement changed. Which checks need another look?',
-    changes: 'Requirements in this review', before: 'Before', after: 'After', note: 'QA note',
-    missing: 'Not in this version', start: 'Review my requirements', tools: 'Other QA tools',
-  },
-  ru: {
-    example: 'Пример разбора · Доставка', title: 'Изменились правила переноса доставки',
-    introduction: 'Что в требованиях поменялось и какие проверки нужно пересмотреть?',
-    changes: 'Требования в этом разборе', before: 'Было', after: 'Стало', note: 'Заметка QA',
-    missing: 'В этой версии нет', start: 'Разобрать свои требования', tools: 'Другие инструменты QA',
-  },
-  uk: {
-    example: 'Приклад розбору · Доставка', title: 'Змінилися правила перенесення доставки',
-    introduction: 'Що змінилося у вимогах і які перевірки треба переглянути?',
-    changes: 'Вимоги в цьому розборі', before: 'Було', after: 'Стало', note: 'Нотатка QA',
-    missing: 'У цій версії немає', start: 'Розібрати свої вимоги', tools: 'Інші інструменти QA',
-  },
+  en: { changes: 'Requirements in this review', before: 'Before', after: 'After', note: 'QA note', missing: 'Not in this version' },
+  ru: { changes: 'Требования в этом разборе', before: 'Было', after: 'Стало', note: 'Заметка QA', missing: 'В этой версии нет' },
+  uk: { changes: 'Вимоги в цьому розборі', before: 'Було', after: 'Стало', note: 'Нотатка QA', missing: 'У цій версії немає' },
 };
 
 function changedRange(before: string, after: string) {
@@ -86,29 +70,5 @@ export function ReviewInspector({ rows }: { rows: ReviewRow[] }) {
           {selected.note && <p className="review-packet-note"><strong>{labels.note}</strong> {selected.note}</p>}
         </div>
       </div>
-  );
-}
-
-/** The sample runs through the same comparison engine and inspector as a real review. */
-export function ReviewPacket({ onStart, onBrowse }: { onStart: () => void; onBrowse: () => void }) {
-  const locale = getLocale();
-  const labels = copy[locale];
-  const { rows } = compareRequirements(reviewCopy[locale].sample);
-  const titleId = useId();
-  return (
-    <section className="review-packet" aria-labelledby={titleId}>
-      <header className="review-packet-heading">
-        <p className="review-packet-kicker">{labels.example}</p>
-        <h2 id={titleId}>{labels.title}</h2>
-        <p className="review-packet-intro">{labels.introduction}</p>
-      </header>
-      <ReviewInspector rows={rows} />
-      <footer className="review-packet-actions">
-        <button type="button" className="review-packet-start" onClick={onStart}>{labels.start}
-          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </button>
-        <button type="button" className="review-packet-tools" onClick={onBrowse}>{labels.tools}<span aria-hidden="true">↓</span></button>
-      </footer>
-    </section>
   );
 }

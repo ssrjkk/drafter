@@ -17,16 +17,20 @@ interface DraftEntry {
   copy: WorkingCopy;
   base: string | null;
   status: DraftSaveStatus;
+  updatedAt?: number;
   timer?: ReturnType<typeof setTimeout>;
 }
 
 const KEY_PREFIX = 'drafter-working-copy-v1:';
+const RECENT_KEY = 'drafter-recent-workspace-v1';
 const MAX_RECORD_LENGTH = 512_000;
 const entries = new Map<string, DraftEntry>();
 const listeners = new Set<(key: string, status: DraftSaveStatus) => void>();
 
-export function workspaceKey(project: number | null, task: string | null): string | null {
-  return task ? `${project ?? 'personal'}:${task}` : null;
+const STARTER = 'unassigned';
+
+export function workspaceKey(project: number | null, task: string | null): string {
+  return `${project ?? 'personal'}:${task ?? STARTER}`;
 }
 
 const emptyCopy = (): WorkingCopy => ({ context: '', result: null, screenshotBase64: null });
@@ -46,7 +50,9 @@ function read(key: string): DraftEntry {
         && 'sourceContext' in raw.result && typeof raw.result.sourceContext === 'string') {
       result = { text: raw.result.text, sourceContext: raw.result.sourceContext };
     }
-    return { base, copy: { context: raw.context, result, screenshotBase64: null }, status: 'saved' };
+    const updatedAt = 'updatedAt' in raw && typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)
+      ? raw.updatedAt : undefined;
+    return { base, copy: { context: raw.context, result, screenshotBase64: null }, status: 'saved', updatedAt };
   } catch {
     return { base: null, copy: emptyCopy(), status: 'failed' };
   }
@@ -91,10 +97,10 @@ function flushWorkspace(key: string): void {
   draft.timer = undefined;
   try {
     const fullKey = KEY_PREFIX + key;
-    const next = JSON.stringify({ context: draft.copy.context, result: draft.copy.result });
+    const next = JSON.stringify({ context: draft.copy.context, result: draft.copy.result, updatedAt: Date.now() });
     if (next.length > MAX_RECORD_LENGTH) throw new Error('Working copy too large');
     const stored = localStorage.getItem(fullKey);
-    if (stored !== draft.base && stored !== next) {
+    if (stored !== draft.base) {
       draft.status = 'conflict';
     } else {
       localStorage.setItem(fullKey, next);
@@ -105,6 +111,59 @@ function flushWorkspace(key: string): void {
     draft.status = 'failed';
   }
   listeners.forEach(listener => listener(key, draft.status));
+}
+
+/** Write the destination before clearing the starter; never replace an existing draft. */
+export function assignStarterDraft(project: number | null, task: string): void {
+  const from = workspaceKey(project, null);
+  const to = workspaceKey(project, task);
+  const starter = openWorkspace(from);
+  const target = openWorkspace(to);
+  if (!starter.copy.context.trim() || target.copy.context || target.copy.result || target.copy.screenshotBase64
+      || target.status === 'failed' || target.status === 'conflict') return;
+  editWorkspace(to, { context: starter.copy.context });
+  flushWorkspace(to);
+  if (openWorkspace(to).status !== 'saved' || starter.status !== 'saved') return;
+  editWorkspace(from, { context: '' });
+  flushWorkspace(from);
+}
+
+export function rememberWorkspace(projectId: number | null, task: string | null): void {
+  try {
+    const key = workspaceKey(projectId, task);
+    if (localStorage.getItem(RECENT_KEY) !== key) localStorage.setItem(RECENT_KEY, key);
+  } catch { /* the working copy has its own save status */ }
+}
+
+export function findRecentWorkspace(
+  knownProjects: readonly number[],
+  knownTasks: readonly string[],
+): { projectId: number | null; task: string | null } | null {
+  const candidates: Array<{ projectId: number | null; task: string | null; time: number }> = [];
+  const validProjects = new Set(knownProjects);
+  const validTasks = new Set(knownTasks);
+  try {
+    const lastOpened = localStorage.getItem(RECENT_KEY);
+    for (let i = 0; i < localStorage.length; i++) {
+      const rawKey = localStorage.key(i);
+      if (!rawKey?.startsWith(KEY_PREFIX)) continue;
+      const key = rawKey.slice(KEY_PREFIX.length);
+      const [project, type] = key.split(':');
+      if (!type || (type !== STARTER && !validTasks.has(type))) continue;
+      if (project !== 'personal' && (!project || !/^[1-9]\d*$/.test(project) || !validProjects.has(Number(project)))) continue;
+      const task = type === STARTER ? null : type;
+      const projectId = project === 'personal' ? null : Number(project);
+      if (workspaceKey(projectId, task) !== key) continue;
+      const item = read(key);
+      if (item.status !== 'saved' || (!item.copy.context.trim() && !item.copy.result?.text.trim())) continue;
+      if (key === lastOpened) return { projectId, task };
+      candidates.push({ projectId, task, time: item.updatedAt ?? 0 });
+    }
+  } catch { return null; }
+  candidates.sort((a, b) => b.time - a.time);
+  const latest = candidates[0];
+  // Old working copies had no timestamps; don't guess which of several was last.
+  return latest && latest.time !== candidates[1]?.time ? { projectId: latest.projectId, task: latest.task } : null;
 }
 
 export function flushWorkspaces(): void {

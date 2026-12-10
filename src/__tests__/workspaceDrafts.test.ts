@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { editWorkspace, flushWorkspaces, openWorkspace, workspaceKey } from '../lib/workspaceDrafts';
+import { assignStarterDraft, editWorkspace, findRecentWorkspace, flushWorkspaces, openWorkspace, rememberWorkspace, workspaceKey } from '../lib/workspaceDrafts';
 
 test('working copies and their original result inputs are scoped to both project and task', () => {
   const alpha = workspaceKey(101, 'test_cases')!;
@@ -40,4 +40,38 @@ test('a storage error keeps the working copy reachable in this tab', () => {
     flushWorkspaces();
     expect(openWorkspace(key)).toMatchObject({ status: 'failed', copy: { context: 'Keep this text' } });
   } finally { vi.unstubAllGlobals(); }
+});
+
+test('recovers only a working copy with a valid project and task', () => {
+  const allowed = workspaceKey(501, 'bug_report');
+  editWorkspace(allowed, { context: 'Current project report' });
+  editWorkspace(workspaceKey(999, 'unknown_module'), { context: 'Do not reopen an invalid scope' });
+  flushWorkspaces();
+  rememberWorkspace(999, 'unknown_module');
+  expect(findRecentWorkspace([501], ['bug_report'])).toEqual({ projectId: 501, task: 'bug_report' });
+});
+
+test('the most recently opened draft wins over recent edits in a different task', () => {
+  const a = workspaceKey(502, 'test_plan');
+  const b = workspaceKey(502, 'bug_report');
+  editWorkspace(a, { context: 'Test plan' });
+  editWorkspace(b, { context: 'Bug report' });
+  flushWorkspaces();
+  rememberWorkspace(502, 'test_plan');
+  expect(findRecentWorkspace([502], ['test_plan', 'bug_report'])).toEqual({ projectId: 502, task: 'test_plan' });
+});
+
+test('assigns raw input only to an empty task and removes it only after a successful write', () => {
+  const starter = workspaceKey(503, null);
+  editWorkspace(starter, { context: 'Ordinary description without special formatting' });
+  flushWorkspaces();
+  assignStarterDraft(503, 'bug_report');
+  expect(openWorkspace(workspaceKey(503, 'bug_report')).copy.context).toBe('Ordinary description without special formatting');
+  expect(openWorkspace(starter).copy.context).toBe('');
+
+  editWorkspace(starter, { context: 'Second draft' });
+  flushWorkspaces();
+  assignStarterDraft(503, 'bug_report');
+  expect(openWorkspace(workspaceKey(503, 'bug_report')).copy.context).toBe('Ordinary description without special formatting');
+  expect(openWorkspace(starter).copy.context).toBe('Second draft');
 });

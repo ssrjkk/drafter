@@ -17,9 +17,9 @@
 
 ## Скриншоты
 
-<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter в браузере: разбор двух версий требований к переносу доставки" width="900"/></a>
+<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Первый экран Drafter с редактором новой задачи" width="900"/></a>
 
-Живое демо: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — интерактивный пример сравнения требований работает без API-ключа.
+Живое демо: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — черновик можно начать до выбора типа задачи и подключения API-ключа.
 
 </div>
 

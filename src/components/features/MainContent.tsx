@@ -5,7 +5,6 @@
  */
 
 import { memo, useEffect, useId, useRef, useState, type RefObject } from 'react';
-import { ReviewPacket } from '../panels/ReviewPacket';
 import { RequirementsReview } from '../panels/RequirementsReview';
 import { taskDisplayName } from '../selectors/taskLibraryCopy';
 import { TaskSelector } from '../selectors/TaskSelector';
@@ -92,17 +91,18 @@ export const MainContent = memo(function MainContent({
   const [activeTab, setActiveTab] = useState<TabType>('new');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editorRevision, setEditorRevision] = useState(0);
-  const [focusReviewRequest, setFocusReviewRequest] = useState(0);
+  const [keptStarter, setKeptStarter] = useState<{ projectId: number | null; task: string } | null>(null);
+  const starterInput = useRef<HTMLTextAreaElement>(null);
   const pickerId = useId();
   const pickerButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-  const pendingFocus = useRef<'search' | 'summary' | null>(null);
+  const pendingFocus = useRef<'search' | 'summary' | 'starter' | null>(null);
   const choosingTask = !selectedTask || pickerOpen;
   const screenshot = selectedTask === 'screenshot_analysis';
 
   useEffect(() => {
     const target = pendingFocus.current === 'search' ? searchInput.current
-      : pendingFocus.current === 'summary' ? pickerButton.current : null;
+      : pendingFocus.current === 'summary' ? pickerButton.current : pendingFocus.current === 'starter' ? starterInput.current : null;
     if (target) {
       target.focus();
       pendingFocus.current = null;
@@ -120,7 +120,10 @@ export const MainContent = memo(function MainContent({
     }
     if (id === 'screenshot_analysis' && agentMode) onModeChange?.('prompt');
     pendingFocus.current = 'summary';
+    const fromStarter = !selectedTask && !!context.trim();
     onSelectTask(id);
+    setKeptStarter(fromStarter && openWorkspace(workspaceKey(projectId, null)).copy.context.trim()
+      ? { projectId, task: id } : null);
     setPickerOpen(false);
   };
 
@@ -164,9 +167,22 @@ export const MainContent = memo(function MainContent({
         <>
           {!selectedTask && (
             <>
-              <ReviewPacket onStart={() => setFocusReviewRequest(value => value + 1)}
-                onBrowse={() => searchInput.current?.focus()} />
-              <RequirementsReview projectId={projectId} focusRequest={focusReviewRequest} />
+              <section className="workspace-paper space-y-3" aria-labelledby="starter-heading">
+                <h2 className="workspace-document-title" id="starter-heading">{t('chat.startTask')}</h2>
+                <label className="sr-only" htmlFor={`${pickerId}-starter`}>{t('chat.starterLabel')}</label>
+                <textarea ref={starterInput} id={`${pickerId}-starter`} maxLength={maxContextLength} rows={4}
+                  value={context} onChange={event => onContextChange(event.target.value)}
+                  placeholder={t('chat.starterPlaceholder')}
+                  className="min-h-28 w-full resize-y rounded-sm border border-(--workspace-border) bg-(--workspace-background) px-3 py-2 text-sm leading-relaxed text-(--workspace-ink) placeholder:text-(--workspace-muted)" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-(--workspace-muted)" role="status">
+                    {t(draftSaveStatus === 'saved' ? 'chat.draftSaved' : draftSaveStatus === 'pending' ? 'chat.draftSaving'
+                      : draftSaveStatus === 'failed' ? 'chat.draftFailed' : draftSaveStatus === 'conflict' ? 'chat.draftConflict' : 'chat.starterHelp')}
+                  </span>
+                  <button type="button" className="workspace-quiet-button" onClick={() => searchInput.current?.focus()}>{t('chat.chooseOutput')}</button>
+                </div>
+              </section>
+              <RequirementsReview projectId={projectId} />
             </>
           )}
           {selectedTask && (
@@ -175,10 +191,17 @@ export const MainContent = memo(function MainContent({
                 <div className="workspace-eyebrow">{t('task.current')}</div>
                 <h2 className="workspace-document-title">{taskDisplayName(selectedTask)}</h2>
               </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="workspace-quiet-button" onClick={() => {
+                  pendingFocus.current = 'starter';
+                  setPickerOpen(false);
+                  onSelectTask(null);
+                }}>{t('chat.startTask')}</button>
               <button ref={pickerButton} type="button" aria-controls={pickerId} aria-expanded={pickerOpen}
                 onClick={togglePicker} className="workspace-quiet-button">
                 {pickerOpen ? t('task.closePicker') : t('task.change')}
               </button>
+              </div>
             </section>
           )}
 
@@ -210,6 +233,9 @@ export const MainContent = memo(function MainContent({
             />
           )}
 
+          {keptStarter && keptStarter.projectId === projectId && keptStarter.task === selectedTask && (
+            <p className="text-sm text-(--workspace-muted)" role="status">{t('chat.starterKept')}</p>
+          )}
           {selectedTask && (
             <LazySuspense>
               <LazyChatArea

@@ -11,10 +11,11 @@ import type { MemoryEntry } from '../types/memory';
 import type { AgentStep } from '../data/agent/types';
 import type { Session } from '../domain/entities/Session';
 import { getDefaultModelForProvider, getSelectableProviders, type AiProvider } from '../data/api/types';
-import { editWorkspace, flushWorkspaces, openWorkspace, workspaceKey, type DraftResult, type DraftSaveStatus } from '../lib/workspaceDrafts';
+import { assignStarterDraft, editWorkspace, findRecentWorkspace, flushWorkspaces, openWorkspace, rememberWorkspace, workspaceKey, type DraftResult, type DraftSaveStatus } from '../lib/workspaceDrafts';
 
 interface AppState {
   selectedTask: string | null;
+  restoreRecentWorkspace: (projectIds: readonly number[], taskIds: readonly string[]) => void;
   setSelectedTask: (task: string | null) => void;
 
   context: string;
@@ -96,11 +97,17 @@ function workspaceSelection(project: number | null, task: string | null) {
 export const useAppStore = create<AppState>()(
   immer((set, get) => ({
     selectedTask: null,
+    restoreRecentWorkspace: (ids, tasks) => {
+      const last = findRecentWorkspace(ids, tasks);
+      set(workspaceSelection(last?.projectId ?? null, last?.task ?? null));
+    },
     setSelectedTask: (task) => {
       const state = get();
       if (task === state.selectedTask) return;
       flushWorkspaces();
+      if (state.selectedTask === null && task) assignStarterDraft(state.selectedProject, task);
       set(workspaceSelection(state.selectedProject, task));
+      rememberWorkspace(state.selectedProject, task);
     },
 
     context: '',
@@ -108,6 +115,7 @@ export const useAppStore = create<AppState>()(
       const state = get();
       if (context === state.context) return;
       const key = workspaceKey(state.selectedProject, state.selectedTask);
+      rememberWorkspace(state.selectedProject, state.selectedTask);
       set({ context, ...(key ? { draftSaveStatus: editWorkspace(key, { context }) } : {}) });
     },
 
@@ -118,6 +126,7 @@ export const useAppStore = create<AppState>()(
       const key = workspaceKey(project, task)!;
       const status = editWorkspace(key, { result });
       if (workspaceKey(get().selectedProject, get().selectedTask) === key) {
+        rememberWorkspace(project, task);
         set({ output: result.text, outputSource: result.sourceContext, draftSaveStatus: status });
       }
     },
@@ -132,6 +141,7 @@ export const useAppStore = create<AppState>()(
       const key = workspaceKey(state.selectedProject, session.task_type)!;
       const result = { text: session.output, sourceContext: session.context };
       const status = editWorkspace(key, { context: session.context, result, screenshotBase64: null });
+      rememberWorkspace(state.selectedProject, session.task_type);
       set({ selectedTask: session.task_type, context: session.context, output: session.output,
         outputSource: session.context, draftSaveStatus: status, screenshotBase64: null, agentSteps: [], error: null });
     },
@@ -153,6 +163,7 @@ export const useAppStore = create<AppState>()(
       if (id === state.selectedProject) return;
       flushWorkspaces();
       set(workspaceSelection(id, state.selectedTask));
+      rememberWorkspace(id, state.selectedTask);
     },
 
     currentMemory: '',

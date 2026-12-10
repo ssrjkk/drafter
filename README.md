@@ -15,9 +15,9 @@
 
 **[Russian / Русский](README.ru.md)**
 
-<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter comparing two revisions of a delivery requirement (Russian interface)" width="900"/></a>
+<a href="https://ssrjkk.github.io/drafter/"><img src="docs/screenshots/app.png" alt="Drafter first screen with the new task editor (Russian interface)" width="900"/></a>
 
-Live demo: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — the screenshot shows the interactive requirement review available without an API key.
+Live demo: [ssrjkk.github.io/drafter](https://ssrjkk.github.io/drafter/) — the screenshot shows the editor before any task type or API key is selected.
 
 </div>
 

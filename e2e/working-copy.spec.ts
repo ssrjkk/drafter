@@ -44,7 +44,7 @@ test('a personal result and its original input survive a failed run and reload',
   await expect(page.getByText(output, { exact: true })).toBeVisible();
   await expect(page.getByText(/previous result.*different version/i)).toBeVisible();
   await page.reload();
-  await openEditor(page);
+  await expect(page.getByRole('heading', { name: 'Test Cases', exact: true })).toBeVisible();
   await expect(input).toHaveValue('Changed draft must not re-label the original result.');
   await expect(page.getByText(output, { exact: true })).toBeVisible();
 });

@@ -43,7 +43,7 @@ for (const [device, viewport] of [
       await testPlan.click();
       await expect(editor).toHaveValue('Keep this draft while selecting a different task.');
       await page.reload();
-      await testPlan.click();
+      await expect(page.getByRole('heading', { name: 'Test Plan', exact: true })).toBeVisible();
       await expect(editor).toHaveValue('Keep this draft while selecting a different task.');
     });
   });
