@@ -140,6 +140,8 @@ export class ClaudeApiService {
         method: 'POST',
         headers: {
           'x-api-key': apiKey,
+          // Drafter is a client-only BYOK application; the credential is the user's.
+          'anthropic-dangerous-direct-browser-access': 'true',
           'anthropic-version': this.config.anthropicVersion || '2023-06-01',
           'content-type': 'application/json',
         },

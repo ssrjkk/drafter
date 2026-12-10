@@ -10,7 +10,7 @@ import { LIMITS, PROTOTYPE_POLLUTION_KEYS } from '../lib/constants';
 import type { MemoryEntry } from '../types/memory';
 import type { AgentStep } from '../data/agent/types';
 import type { Session } from '../domain/entities/Session';
-import { getDefaultModelForProvider, type AiProvider } from '../data/api/types';
+import { getDefaultModelForProvider, getSelectableProviders, type AiProvider } from '../data/api/types';
 import { editWorkspace, flushWorkspaces, openWorkspace, workspaceKey, type DraftResult, type DraftSaveStatus } from '../lib/workspaceDrafts';
 
 interface AppState {
@@ -208,6 +208,7 @@ export const useAppStore = create<AppState>()(
 
     provider: 'claude',
     setProvider: (provider) => set((state) => {
+      if (!getSelectableProviders().includes(provider)) return;
       if (state.provider !== provider) state.model = getDefaultModelForProvider(provider).id;
       state.provider = provider;
       state.apiKey = state.apiKeys[provider] ?? '';

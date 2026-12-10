@@ -6,7 +6,7 @@
  */
 
 import type { AiProvider, ApiResult } from './types';
-import { PROVIDER_MODELS, getDefaultModelForProvider, getVisionProviders, getDefaultApiUrl } from './types';
+import { getSelectableProviders, getDefaultModelForProvider, getVisionProviders, getDefaultApiUrl } from './types';
 import { CircuitBreaker } from '../../lib/circuitBreaker';
 import { ABORT_ERROR } from './requestUtils';
 
@@ -70,17 +70,8 @@ interface LazyService {
 
 const VISION_PROVIDERS = getVisionProviders();
 
-function makeDefaultModels(): Map<AiProvider, string> {
-  const map = new Map<AiProvider, string>();
-    for (const p of Object.keys(PROVIDER_MODELS).filter((k): k is AiProvider => k in PROVIDER_MODELS)) {
-    map.set(p, getDefaultModelForProvider(p).id);
-  }
-  return map;
-}
-
 async function importService(provider: AiProvider): Promise<LazyService> {
-  const d = makeDefaultModels();
-  const m = (p: AiProvider): string => d.get(p) ?? getDefaultModelForProvider(p).id;
+  const m = (p: AiProvider): string => getDefaultModelForProvider(p).id;
 
   switch (provider) {
     case 'claude': {
@@ -104,10 +95,6 @@ async function importService(provider: AiProvider): Promise<LazyService> {
     case 'gemini': {
       const { GeminiApiService } = await import('./GeminiApiService');
       return new GeminiApiService({ apiKey: '', model: m('gemini'), maxTokens: 8192 });
-    }
-    case 'lepton': {
-      const { LeptonApiService } = await import('./LeptonApiService');
-      return new LeptonApiService({ apiKey: '', model: m('lepton'), maxTokens: 32768 });
     }
     case 'openrouter': {
       const { OpenRouterApiService } = await import('./OpenRouterApiService');
@@ -138,7 +125,7 @@ class UnifiedAiServiceImpl implements UnifiedAiService {
   private circuitBreakers: Map<AiProvider, CircuitBreaker> = new Map();
 
   constructor() {
-  for (const p of Object.keys(PROVIDER_MODELS).filter((k): k is AiProvider => k in PROVIDER_MODELS)) {
+    for (const p of getSelectableProviders()) {
       this.circuitBreakers.set(p, new CircuitBreaker({
         failureThreshold: 3,
         resetTimeout: 60000,
@@ -175,8 +162,9 @@ class UnifiedAiServiceImpl implements UnifiedAiService {
     this.currentProvider = provider;
     // Always assign, even for '' — keeping the previous provider's key here
     // would ship it to a different origin on the next request.
-    this.currentApiKey = apiKey ?? '';
-    this.currentModel = model ?? getDefaultModelForProvider(provider).id;
+    const available = getSelectableProviders().includes(provider);
+    this.currentApiKey = available ? apiKey ?? '' : '';
+    this.currentModel = available ? model ?? getDefaultModelForProvider(provider).id : '';
     const svc = this.services.get(provider);
     if (svc) this.syncServiceConfig(svc);
   }
@@ -237,6 +225,7 @@ class UnifiedAiServiceImpl implements UnifiedAiService {
   }
 
   private getApiKeyError(): string | null {
+    if (!getSelectableProviders().includes(this.currentProvider)) return 'This provider is not available in Drafter.';
     if (this.currentApiKey) return null;
     return `${this.currentProvider} API key is required.`;
   }

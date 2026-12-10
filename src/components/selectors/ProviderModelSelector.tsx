@@ -5,7 +5,7 @@
  */
 
 import { memo } from 'react';
-import { PROVIDER_INFO, PROVIDER_MODELS, type AiProvider } from '../../data/api/types';
+import { PROVIDER_INFO, PROVIDER_MODELS, getSelectableProviders, type AiProvider } from '../../data/api/types';
 import { useAppStore } from '../../store/useAppStore';
 import { t } from '../../lib/i18n';
 
@@ -16,7 +16,7 @@ export const ProviderModelSelector = memo(function ProviderModelSelector() {
   const loading = useAppStore((s) => s.isLoading);
   const setModel = useAppStore((s) => s.setModel);
 
-  const providers = (Object.keys(PROVIDER_INFO) as AiProvider[]).filter((p) => PROVIDER_MODELS[p]?.length > 0);
+  const providers = getSelectableProviders();
   const models = PROVIDER_MODELS[provider] || [];
 
   return (

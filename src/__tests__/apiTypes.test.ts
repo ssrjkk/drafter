@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PROVIDER_MODELS, PROVIDER_INFO, getDefaultModelForProvider, getVisionProviders } from '../data/api/types';
+import { PROVIDER_MODELS, PROVIDER_INFO, getDefaultModelForProvider, getVisionProviders, getSelectableProviders } from '../data/api/types';
 import type { AiProvider } from '../data/api/types';
 
 describe('PROVIDER_MODELS', () => {
@@ -17,7 +17,8 @@ describe('PROVIDER_MODELS', () => {
   });
 
   it('each provider has at least one model', () => {
-    for (const [provider, models] of Object.entries(PROVIDER_MODELS)) {
+    for (const provider of getSelectableProviders()) {
+      const models = PROVIDER_MODELS[provider];
       expect(models.length, `${provider} should have models`).toBeGreaterThan(0);
     }
   });
@@ -35,7 +36,8 @@ describe('PROVIDER_MODELS', () => {
   });
 
   it('exactly one model per provider is marked default', () => {
-    for (const [provider, models] of Object.entries(PROVIDER_MODELS)) {
+    for (const provider of getSelectableProviders()) {
+      const models = PROVIDER_MODELS[provider];
       const defaults = models.filter(m => m.default);
       expect(defaults.length, `${provider} should have exactly 1 default model`).toBe(1);
     }
@@ -44,17 +46,16 @@ describe('PROVIDER_MODELS', () => {
 
 describe('getDefaultModelForProvider', () => {
   it('returns default model for each provider', () => {
-    const providers = Object.keys(PROVIDER_MODELS) as AiProvider[];
-    for (const provider of providers) {
+    for (const provider of getSelectableProviders()) {
       const model = getDefaultModelForProvider(provider);
       expect(model.default).toBe(true);
       expect(model.provider).toBe(provider);
     }
   });
 
-  it('returns first model if none marked default', () => {
+  it('uses the verified Claude default', () => {
     const model = getDefaultModelForProvider('claude');
-    expect(model.id).toBe('claude-sonnet-4-20250514');
+    expect(model.id).toBe('claude-sonnet-5-5');
   });
 
   it('throws for unknown provider', () => {
@@ -75,8 +76,9 @@ describe('getVisionProviders', () => {
     expect(getVisionProviders()).not.toContain('groq');
   });
 
-  it('does not include deepseek (no vision models)', () => {
-    expect(getVisionProviders()).not.toContain('deepseek');
+  it('only advertises image input for DeepSeek Flash, not V4 Pro', () => {
+    expect(getVisionProviders()).toContain('deepseek');
+    expect(PROVIDER_MODELS.deepseek.map(model => [model.id, model.supportsVision])).toEqual([['deepseek-flash', true], ['deepseek-v4-pro', false]]);
   });
 });
 
@@ -87,10 +89,17 @@ describe('PROVIDER_INFO', () => {
       const info = PROVIDER_INFO[provider];
       expect(info, `${provider} should have info`).toBeDefined();
       expect(info.name).toBeTruthy();
-      expect(info.apiUrl).toBeTruthy();
+      if (provider !== 'lepton') expect(info.apiUrl).toMatch(/^https:\/\//);
       expect(info.docsUrl).toBeTruthy();
-      expect(typeof info.free).toBe('boolean');
       expect(info.authType).toBeTruthy();
     }
   });
+});
+
+it('keeps the legacy Lepton provider ID for saved credentials, but never offers it for generation', () => {
+  expect(PROVIDER_INFO.lepton).toBeDefined();
+  expect(getSelectableProviders()).not.toContain('lepton');
+  expect(getSelectableProviders()).toHaveLength(8);
+  expect(PROVIDER_MODELS.lepton).toEqual([]);
+  expect(() => getDefaultModelForProvider('lepton')).toThrow(/No models defined/);
 });

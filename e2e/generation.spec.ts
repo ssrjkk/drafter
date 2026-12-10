@@ -75,3 +75,29 @@ test('can opt into an encrypted provider connection and reuse it after reloading
   await page.getByLabel('Provider', { exact: true }).selectOption('groq');
   await expect(page.getByText('Key set', { exact: true })).toBeVisible();
 });
+
+test('offers the verified OpenAI catalog and sends its current token limit field', async ({ unlockedPage: page }) => {
+  const requests: Array<Record<string, unknown>> = [];
+  await page.route('https://api.openai.com/v1/chat/completions', async route => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream',
+      body: 'data: {"choices":[{"delta":{"content":"Synthetic catalog result"}}]}\n\ndata: [DONE]\n\n',
+    });
+  });
+  await page.getByRole('button', {name: 'AI API key is required'}).click();
+  const providers = page.getByLabel('Select the connection provider');
+  await expect(providers.getByRole('option')).toHaveCount(8);
+  await expect(providers.getByRole('option', {name: 'Lepton AI'})).toHaveCount(0);
+  await providers.selectOption('openai');
+  await page.getByLabel('API Key', {exact: true}).fill('sk-proj-synthetic_catalog_00000000000000000000');
+  await page.getByRole('button', {name: 'Save', exact: true}).click();
+  await page.getByRole('button', {name: 'Select task Test Cases', exact: true}).click();
+  await expect(page.getByLabel('Model', {exact: true})).toHaveValue('gpt-6.2-sol');
+  await page.getByLabel('Task description input').fill('Check date formats on the delivery page.');
+  await page.getByRole('button', {name: 'Execute', exact: true}).click();
+  await expect(page.getByText('Synthetic catalog result', {exact: true})).toBeVisible();
+  expect(requests).toEqual([expect.objectContaining({model: 'gpt-6.2-sol', max_completion_tokens: 16384})]);
+  expect(requests[0]).not.toHaveProperty('max_tokens');
+});

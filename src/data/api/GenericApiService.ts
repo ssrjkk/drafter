@@ -253,7 +253,7 @@ export class GenericApiService {
     const body: Record<string, unknown> = {
       model: this.config.model,
       messages: this.buildMessages({ systemPrompt, userMessage, screenshotBase64: options.screenshotBase64 }),
-      max_tokens: this.maxTokensForModel(),
+      [this.config.provider === 'openai' || this.config.provider === 'groq' ? 'max_completion_tokens' : 'max_tokens']: this.maxTokensForModel(),
       stream: streaming,
     };
     if (streaming) body.stream_options = { include_usage: true };

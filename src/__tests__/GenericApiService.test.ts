@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { createUnifiedAiService } from '../data/api/UnifiedAiService';
+import { getDefaultApiUrl, getDefaultModelForProvider } from '../data/api/types';
+import type { AiProvider } from '../data/api/types';
 import { GenericApiService } from '../data/api/GenericApiService';
 import { RateLimiter } from '../lib/rateLimiter';
 
@@ -48,6 +51,29 @@ describe('GenericApiService', () => {
   afterEach(() => {
     globalThis.fetch = originalFetch;
     vi.restoreAllMocks();
+  });
+
+  it.each(['openai', 'groq', 'gemini', 'openrouter', 'deepseek', 'together', 'novita'] as const)(
+    'submits the verified %s default using its documented URL and token field',
+    async (provider: Exclude<AiProvider, 'claude' | 'lepton'>) => {
+      const service = createUnifiedAiService();
+      service.setProvider(provider, 'synthetic-key');
+      mockFetch.mockResolvedValueOnce(mockJsonResponse({ choices: [{ message: { content: 'ok' } }] }));
+      await expect(service.execute({ systemPrompt: 'QA', userMessage: 'Check a date.' })).resolves.toMatchObject({ success: true });
+      expect(mockFetch.mock.calls[0]![0]).toBe(getDefaultApiUrl(provider));
+      const body = JSON.parse(mockFetch.mock.calls[0]![1]!.body as string);
+      const completionField = provider === 'openai' || provider === 'groq';
+      expect(body.model).toBe(getDefaultModelForProvider(provider).id);
+      expect(body[completionField ? 'max_completion_tokens' : 'max_tokens']).toBeGreaterThan(0);
+      expect(body[completionField ? 'max_tokens' : 'max_completion_tokens']).toBeUndefined();
+    },
+  );
+
+  it('refuses to send a credential to the old Lepton endpoint', async () => {
+    const service = createUnifiedAiService();
+    service.setProvider('lepton', 'synthetic-key');
+    await expect(service.execute({ systemPrompt: 'QA', userMessage: 'Check a date.' })).resolves.toMatchObject({ success: false });
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it('setModel updates model', async () => {

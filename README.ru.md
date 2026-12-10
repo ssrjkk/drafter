@@ -4,7 +4,7 @@
 
 ### AI-Powered QA Assistant
 
-**Генерация тест-планов, анализ кода, написание баг-репортов — на базе 9 AI-провайдеров.**
+**Генерация тест-планов, анализ кода, написание баг-репортов — на базе 8 AI-провайдеров.**
 
 
 
@@ -64,7 +64,7 @@ QA-ассистент в браузере, который превращает �
 
 ## О проекте
 
-Drafter — QA-ассистент в браузере без сервера, который генерирует профессиональные QA-артефакты из описаний задач. Подключается к 9 AI-провайдерам (7 бесплатных), выполняет агентный цикл с анализом кодовой базы и хранит всё локально через SQLite WASM. Создан для QA-инженеров, которым нужны быстрые структурированные результаты без выхода из браузера.
+Drafter — QA-ассистент в браузере без сервера, который генерирует профессиональные QA-артефакты из описаний задач. Подключается к 8 AI-провайдерам, выполняет агентный цикл с анализом кодовой базы и хранит всё локально через SQLite WASM. Создан для QA-инженеров, которым нужны быстрые структурированные результаты без выхода из браузера.
 
 - **Живое демо:** https://ssrjkk.github.io/drafter/
 - **Репозиторий:** https://github.com/ssrjkk/drafter
@@ -138,7 +138,7 @@ npm run preview   # предпросмотр локально
 - **Структурная память** — хранит справочные записи проекта; нужные записи можно добавить в описание задачи
 - **Пресеты контекста** — готовые шаблоны для E2E, Unit, API, Mobile тестирования
 - **Режим агента** — многошаговое рассуждение для сложных задач
-- **Выбор провайдера и модели** — переключение между 9 AI-провайдерами и их моделями на лету
+- **Выбор провайдера и модели** — переключение между 8 AI-провайдерами и их моделями на лету
 - **Горячие клавиши** — Ctrl+/ для справки по горячим клавишам, Ctrl+K для командной палитры
 - **Экспорт** — Markdown, PDF, JSON, CSV, TXT
 - **История сессий** — виртуализированный список, поиск, загрузка прошлых сессий
@@ -184,19 +184,20 @@ npm run preview   # предпросмотр локально
 
 ## AI-провайдеры
 
-Drafter поддерживает **9 провайдеров** с единым интерфейсом. Для каждого провайдера нужен свой ключ. Модели различаются доступностью, лимитами и поддержкой изображений.
+Drafter поддерживает **8 провайдеров** с единым интерфейсом. Для каждого провайдера нужен свой ключ. Модели различаются доступностью, лимитами и поддержкой изображений.
 
-| Провайдер | Бесплатный? | Модель по умолчанию | Получить ключ |
-|-----------|-------------|---------------------|---------------|
-| **Groq** | Да | `llama-3.3-70b-versatile` | [console.groq.com](https://console.groq.com) |
-| **DeepSeek** | Да | `deepseek-chat` | [platform.deepseek.com](https://platform.deepseek.com) |
-| **Gemini** | Да | `gemini-1.5-flash` | [ai.google.dev](https://ai.google.dev) |
-| **OpenRouter** | Да | `deepseek/deepseek-chat` | [openrouter.ai](https://openrouter.ai/keys) |
-| **Together AI** | Да | `meta-llama/Llama-3.3-70B-Instruct` | [api.together.ai](https://api.together.ai) |
-| **Novita AI** | Да | `deepseek/deepseek-chat` | [novita.ai](https://novita.ai) |
-| **Lepton AI** | Да | `llama-3.3-70b-instruct` | [Документация Lepton AI](https://www.lepton.ai/docs) |
-| **Claude** | Платно | `claude-sonnet-4-20250514` | [console.anthropic.com](https://console.anthropic.com) |
-| **OpenAI** | Платно | `gpt-4o-mini` | [platform.openai.com](https://platform.openai.com) |
+| Провайдер | Модель по умолчанию | Официальный каталог |
+|---|---|---|
+| **Claude** | `claude-sonnet-5-5` | [Claude](https://platform.claude.com/docs/en/models/overview?trk=feed_main-feed-card_feed-article-content) |
+| **OpenAI** | `gpt-6.2-sol` | [OpenAI](https://developers.openai.com/api/docs/models) |
+| **Gemini** | `gemini-4-hydrogen` | [Gemini](https://aistudio.google.com/docs/models) |
+| **Groq** | `openai/gpt-oss-120b` | [Groq](https://console.groq.com/docs/models) |
+| **OpenRouter** | `openrouter/free` | [OpenRouter](https://openrouter.ai/collections/free-models) |
+| **DeepSeek** | `deepseek-flash` | [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/) |
+| **Together AI** | `Qwen/Qwen3.8-Flash` | [Together AI](https://docs.together.ai/docs/serverless/models) |
+| **Novita AI** | `qwen/qwen4-max` | [Novita AI](https://novita.ai/models/model-detail/qwen-qwen4-max) |
+
+[Источники и пометки о совместимости, сверено 10.12.2026](docs/provider-catalog.md).
 
 ---
 

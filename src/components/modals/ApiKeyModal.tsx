@@ -9,7 +9,7 @@ import { validateApiKey } from '../../lib';
 import { hasLegacyUnboundKey, removeProviderCredential, saveProviderCredential } from '../../lib/providerCredentials';
 import { keyManager } from '../../lib/keyManagement';
 import { useAppStore } from '../../store/useAppStore';
-import { PROVIDER_INFO, type AiProvider } from '../../data/api/types';
+import { PROVIDER_INFO, getSelectableProviders, type AiProvider } from '../../data/api/types';
 import { Modal } from '../ui';
 import { MasterPasswordModal } from './MasterPasswordModal';
 import { ErrorService } from '../../lib/errorService';
@@ -90,7 +90,7 @@ export function ApiKeyModal({ onClose }: ApiKeyModalProps) {
           disabled={saving}
           className="w-full rounded-lg border border-gray-300 bg-white p-2 text-gray-900 dark:border-white/20 dark:bg-slate-900 dark:text-gray-100"
         >
-          {(Object.keys(PROVIDER_INFO) as AiProvider[]).map(id => <option value={id} key={id}>{PROVIDER_INFO[id].name}</option>)}
+          {getSelectableProviders().map(id => <option value={id} key={id}>{PROVIDER_INFO[id].name}</option>)}
         </select>
       </label>
       {legacy && !registered && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">{t('apiKey.legacyReconnect')}</p>}
@@ -101,7 +101,7 @@ export function ApiKeyModal({ onClose }: ApiKeyModalProps) {
         </button>
       </div>}
       <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-        {providerInfo.free ? t('apiKey.freeTier') : t('apiKey.paid')} · {t('apiKey.getKeyAt')}{' '}
+        {t('apiKey.getKeyAt')}{' '}
         <a
           href={providerInfo.docsUrl}
           target="_blank"

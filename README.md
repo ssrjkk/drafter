@@ -4,7 +4,7 @@
 
 ### AI-Powered QA Assistant
 
-**Generate test plans, analyze code, write bug reports — powered by 9 AI providers.**
+**Generate test plans, analyze code, write bug reports — powered by 8 AI providers.**
 
 
 
@@ -64,7 +64,7 @@ A browser-based QA assistant that turns your task descriptions into structured o
 
 ## About
 
-Drafter is a browser-based, zero-server QA assistant that generates professional QA artifacts from task descriptions. It connects to 9 AI providers (7 free), runs a tool-use agentic loop with codebase analysis, and stores everything locally via SQLite WASM. Built for QA engineers who need fast, structured outputs without leaving the browser.
+Drafter is a browser-based, zero-server QA assistant that generates professional QA artifacts from task descriptions. It connects to 8 AI providers, runs a tool-use agentic loop with codebase analysis, and stores everything locally via SQLite WASM. Built for QA engineers who need fast, structured outputs without leaving the browser.
 
 - **Live demo:** https://ssrjkk.github.io/drafter/
 - **Repository:** https://github.com/ssrjkk/drafter
@@ -141,7 +141,7 @@ npm run preview   # preview locally
 
 ### Smart Features
 
-- **Provider & Model Selection** — switch between 9 AI providers and their models on the fly
+- **Provider & Model Selection** — switch between 8 AI providers and their models on the fly
 - **Streaming responses** — output appears in real-time
 - **Structured Memory** — keep project reference notes; add the relevant notes to the description when preparing a request
 - **Context Presets** — pre-built templates for E2E, Unit, API, Mobile testing
@@ -184,19 +184,20 @@ npm run preview   # preview locally
 
 ## AI Providers
 
-Drafter supports **9 providers** with a unified interface. Keep a separate connection per provider. Models differ in input types, availability, and limits.
+Drafter supports **8 providers** with a unified interface. Keep a separate connection per provider. Models differ in input types, availability, and limits.
 
-| Provider | Free? | Default Model | Get Key |
-|----------|-------|---------------|---------|
-| **Groq** | Yes | `llama-3.3-70b-versatile` | [console.groq.com](https://console.groq.com) |
-| **DeepSeek** | Yes | `deepseek-chat` | [platform.deepseek.com](https://platform.deepseek.com) |
-| **Gemini** | Yes | `gemini-1.5-flash` | [ai.google.dev](https://ai.google.dev) |
-| **OpenRouter** | Yes | `deepseek/deepseek-chat` | [openrouter.ai](https://openrouter.ai/keys) |
-| **Together AI** | Yes | `meta-llama/Llama-3.3-70B-Instruct` | [api.together.ai](https://api.together.ai) |
-| **Novita AI** | Yes | `deepseek/deepseek-chat` | [novita.ai](https://novita.ai) |
-| **Lepton AI** | Yes | `llama-3.3-70b-instruct` | [Lepton AI docs](https://www.lepton.ai/docs) |
-| **Claude** | Paid | `claude-sonnet-4-20250514` | [console.anthropic.com](https://console.anthropic.com) |
-| **OpenAI** | Paid | `gpt-4o-mini` | [platform.openai.com](https://platform.openai.com) |
+| Provider | Default model | Official catalog |
+|---|---|---|
+| **Claude** | `claude-sonnet-5-5` | [Claude](https://platform.claude.com/docs/en/models/overview?trk=feed_main-feed-card_feed-article-content) |
+| **OpenAI** | `gpt-6.2-sol` | [OpenAI](https://developers.openai.com/api/docs/models) |
+| **Gemini** | `gemini-4-hydrogen` | [Gemini](https://aistudio.google.com/docs/models) |
+| **Groq** | `openai/gpt-oss-120b` | [Groq](https://console.groq.com/docs/models) |
+| **OpenRouter** | `openrouter/free` | [OpenRouter](https://openrouter.ai/collections/free-models) |
+| **DeepSeek** | `deepseek-flash` | [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/) |
+| **Together AI** | `Qwen/Qwen3.8-Flash` | [Together AI](https://docs.together.ai/docs/serverless/models) |
+| **Novita AI** | `qwen/qwen4-max` | [Novita AI](https://novita.ai/models/model-detail/qwen-qwen4-max) |
+
+[Sources and compatibility notes, checked on 2026-12-10](docs/provider-catalog.md).
 
 ---
 
@@ -215,7 +216,7 @@ src/
   config/              # Task types, prompts, presets, security config
   data/
     agent/             # Agentic loop and tool definitions
-    api/               # 9 AI provider services + UnifiedAiService
+    api/               # provider services + UnifiedAiService
     codebase/          # GitHub & Local codebase connectors
     repositories/      # SQLite repositories (Project, Task, Memory)
   domain/
