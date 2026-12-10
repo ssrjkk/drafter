@@ -19,7 +19,7 @@ import { useProjectData } from '../../hooks/useProjectData';
 import { useExecution } from '../../hooks/useExecution';
 import { useCodebase } from '../../hooks/useCodebase';
 import { useMemoryEntries } from '../../hooks/useMemoryEntries';
-import { validateApiKey, copyToClipboard } from '../../lib';
+import { copyToClipboard } from '../../lib';
 import { SECURITY_CONFIG } from '../../config';
 import { useClaudeApi } from '../../presentation';
 import { useAppStore } from '../../store/useAppStore';
@@ -36,8 +36,6 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
   const draftSaveStatus = useAppStore((s) => s.draftSaveStatus);
   const { addToast } = useToast();
   const setError = useAppStore((s) => s.setError);
-  const setApiKeyValid = useAppStore((s) => s.setApiKeyValid);
-  const apiKey = useAppStore((s) => s.apiKey);
   const setShowApiKeyInput = useAppStore((s) => s.setShowApiKeyInput);
   const setSelectedProject = useAppStore((s) => s.setSelectedProject);
   const currentMemory = useAppStore((s) => s.currentMemory);
@@ -137,11 +135,6 @@ export const AppContent = memo(function AppContent({ db }: AppContentProps) {
       setError(null);
     }
   }, [isOnline, setError, error]);
-
-  useEffect(() => {
-    const validation = validateApiKey(apiKey);
-    setApiKeyValid(validation.valid);
-  }, [apiKey, setApiKeyValid]);
 
   useEffect(() => {
     handleExecuteRef.current = handleExecute;

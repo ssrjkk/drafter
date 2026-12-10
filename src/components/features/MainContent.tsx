@@ -5,6 +5,7 @@
  */
 
 import { memo, useEffect, useId, useRef, useState, type RefObject } from 'react';
+import { RequirementsReview } from '../panels/RequirementsReview';
 import { TaskSelector } from '../selectors/TaskSelector';
 import { LazyChatArea, LazyCodebasePanel, LazySessionHistory, LazyScreenshotUploader, LazySuspense } from './LazyComponents';
 import { GlassCard, Tabs } from '../ui';
@@ -153,6 +154,7 @@ export const MainContent = memo(function MainContent({
         </LazySuspense>
       ) : (
         <>
+          <RequirementsReview projectId={projectId} />
           {selectedTask && (
             <GlassCard className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
               <div className="flex min-w-0 items-center gap-3">
