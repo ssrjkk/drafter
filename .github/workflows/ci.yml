@@ -64,7 +64,7 @@ jobs:
           path: dist-pages/
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     needs: quality
     steps:
@@ -77,8 +77,10 @@ jobs:
 
       - run: npm ci
 
-      - name: Install Playwright
-        run: npx playwright install --with-deps chromium
+      # The hosted image already includes the system libraries for headless Chrome.
+      # Install the browser pinned by Playwright without changing system packages.
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
 
       - name: Download the release artifact
         if: github.event_name == 'push'
