@@ -50,7 +50,7 @@ test('finds a saved run by localized task name and expands it without covering o
   await page.getByRole('button', { name: 'Создать проект', exact: true }).click();
   await page.getByRole('textbox', { name: 'Название проекта...', exact: true }).fill('Журнал QA');
   await page.getByRole('button', { name: 'Создать проект', exact: true }).filter({ hasText: 'Создать проект' }).click();
-  await page.getByRole('button', { name: 'Select project Журнал QA' }).click();
+  await page.getByRole('button', { name: 'Выбрать проект Журнал QA' }).click();
   await page.getByRole('button', { name: 'Выбрать задачу Тест-кейсы', exact: true }).click();
   await page.getByRole('button', { name: 'Требуется API ключ AI', exact: true }).click();
   const dialog = page.getByRole('dialog');

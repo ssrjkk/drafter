@@ -125,8 +125,6 @@ export const Sidebar = memo(function Sidebar({
         </button>
       ))}
 
-
-
       {deleteConfirmId && (
         <div className="p-3 bg-red-50 dark:bg-red-500/20 border border-red-200 dark:border-red-500/30 rounded-xl animate-fadeIn" role="alert">
           <p className="text-red-600 dark:text-red-400 text-xs mb-2 text-center">{t('project.deleteConfirm')}</p>
@@ -147,28 +145,31 @@ export const Sidebar = memo(function Sidebar({
         </div>
       )}
 
-      <StructuredMemory
-        projectId={selectedProject ?? 0}
-        entries={memoryEntries}
-        onAddEntry={onAddMemoryEntry}
-        onDeleteEntry={onDeleteMemoryEntry}
-        onUpdateEntry={onUpdateMemoryEntry}
-      />
-
-      <CloudSync
-        onSync={onSync}
-        projectsCount={projects.length}
-        canSync={isDbReady}
-      />
-
-      <ErrorBoundary>
-        <TeamFeatures
-          key={currentProj?.id ?? 'no-project'}
-          currentProject={currentProj || null}
-          onExportForTeam={onExportProject}
-          onImportFromTeam={onImportProject}
+      <section className="desk-tools" aria-label={t('project.tools')}>
+        <h2 className="desk-tools-heading">{t('project.tools')}</h2>
+        <StructuredMemory
+          projectId={selectedProject ?? 0}
+          entries={memoryEntries}
+          onAddEntry={onAddMemoryEntry}
+          onDeleteEntry={onDeleteMemoryEntry}
+          onUpdateEntry={onUpdateMemoryEntry}
         />
-      </ErrorBoundary>
+
+        <CloudSync
+          onSync={onSync}
+          projectsCount={projects.length}
+          canSync={isDbReady}
+        />
+
+        <ErrorBoundary>
+          <TeamFeatures
+            key={currentProj?.id ?? 'no-project'}
+            currentProject={currentProj || null}
+            onExportForTeam={onExportProject}
+            onImportFromTeam={onImportProject}
+          />
+        </ErrorBoundary>
+      </section>
 
       {isDbReady && selectedProject && !saveFailed && (
         <SaveIndicator saving={saving} />

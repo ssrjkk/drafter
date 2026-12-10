@@ -235,7 +235,7 @@ export const AppContent = memo(function AppContent({ db, toggleTheme }: AppConte
 
   return (
     <>
-      <MainLayout sidebar={sidebar} main={main} />
+      <MainLayout sidebar={sidebar} main={main} projectName={projects.find(project => project.id === selectedProject)?.name ?? null} />
       {showOnboarding && (
         <Onboarding onComplete={() => setShowOnboarding(false)} />
       )}

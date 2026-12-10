@@ -4,7 +4,7 @@
  * @author ssrjkk
  */
 
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useId } from 'react';
 import { RippleButton } from '../ui';
 import { t } from '../../lib/i18n';
 import type { CodebaseProvider } from '../../data/codebase/CodebaseProvider';
@@ -30,6 +30,7 @@ function parseGitHubUrl(url: string): { owner: string; repo: string } | null {
 }
 
 export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePanelProps) {
+  const heading = useId();
   const [mode, setMode] = useState<'idle' | 'github' | 'local'>('idle');
   const [githubUrl, setGithubUrl] = useState('');
   const [githubBranch, setGithubBranch] = useState('main');
@@ -159,41 +160,38 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
 
   if (provider) {
     return (
-      <div className="flex items-center gap-2 px-3 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-xs">
-        <span className="w-2 h-2 bg-emerald-400 rounded-full" />
-        <span className="text-emerald-600 dark:text-emerald-300 font-medium truncate">{provider.name}</span>
-        <span className="text-gray-500 ml-auto">{t('codebase.connected')}</span>
-        <button
-          onClick={onDisconnect}
-          className="text-gray-500 hover:text-red-400 transition-colors ml-1"
-          title={t('codebase.disconnect')}
-          aria-label={t('codebase.disconnectLabel')}
-        >
-          ✕
-        </button>
-      </div>
+      <section className="desk-source space-y-2" aria-labelledby={heading}>
+        <h3 id={heading} className="workspace-pane-title">{t('codebase.heading')}</h3>
+        <div className="desk-source-status">
+          <span className="min-w-0 wrap-anywhere font-bold">{provider.name}</span>
+          <span className="text-(--workspace-muted)">{t('codebase.connected')}</span>
+          <button type="button" onClick={onDisconnect} className="workspace-quiet-button"
+            aria-label={t('codebase.disconnectLabel')}>{t('codebase.disconnect')}</button>
+        </div>
+      </section>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <section className="desk-source space-y-3" aria-labelledby={heading}>
+      <h3 id={heading} className="workspace-pane-title">{t('codebase.heading')}</h3>
       {mode === 'idle' && (
         <div className="space-y-2">
-          <p className="text-xs text-gray-600 dark:text-gray-400">
+          <p className="text-sm text-(--workspace-muted)">
             {t('codebase.connectHint')}
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <RippleButton
               onClick={() => setMode('github')}
               variant="secondary"
-              className="!px-3 !py-1.5 !text-xs flex-1"
+              className="!px-3 !py-1.5 !text-sm"
             >
               {t('codebase.githubRepo')}
             </RippleButton>
             <RippleButton
               onClick={() => setMode('local')}
               variant="secondary"
-              className="!px-3 !py-1.5 !text-xs flex-1"
+              className="!px-3 !py-1.5 !text-sm"
             >
               {t('codebase.localFiles')}
             </RippleButton>
@@ -211,7 +209,7 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
             onChange={e => setGithubUrl(e.target.value)}
             placeholder={t('codebase.urlPlaceholder')}
             aria-label={t('codebase.urlLabel')}
-            className="w-full px-3 py-2 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg text-xs text-gray-700 dark:text-gray-300 placeholder-gray-500 dark:placeholder-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 focus:border-indigo-500/50"
+            className="workspace-field w-full"
           />
           <input
             type="text"
@@ -219,7 +217,7 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
             onChange={e => setGithubBranch(e.target.value)}
             placeholder={t('codebase.branchPlaceholder')}
             aria-label={t('codebase.branchLabel')}
-            className="w-full px-3 py-2 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg text-xs text-gray-700 dark:text-gray-300 placeholder-gray-500 dark:placeholder-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 focus:border-indigo-500/50"
+            className="workspace-field w-full"
           />
           <div className="flex gap-2">
             <RippleButton
@@ -294,6 +292,6 @@ export function CodebasePanel({ provider, onConnect, onDisconnect }: CodebasePan
           {error}
         </p>
       )}
-    </div>
+    </section>
   );
 }

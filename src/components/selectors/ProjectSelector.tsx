@@ -15,7 +15,7 @@ import type { Project } from '../../types';
 interface ProjectSelectorProps {
   projects: Project[];
   selectedProject: number | null;
-  onSelect: (id: number) => void;
+  onSelect: (id: number | null) => void;
   onCreate: (name: string) => boolean | void | Promise<boolean>;
   onDelete: (id: number) => void;
   onSaveMemory: (memory: string) => void;
@@ -109,7 +109,11 @@ export function ProjectSelector({
           </div>
         )}
 
-        <div 
+        {projects.length > 0 && (
+          <button type="button" onClick={() => onSelect(null)} aria-pressed={selectedProject === null}
+            className="desk-personal mb-2">{t('project.personal')}</button>
+        )}
+        <div
           ref={parentRef}
           className="max-h-64 overflow-y-auto"
         >
@@ -139,11 +143,11 @@ export function ProjectSelector({
                     }}
                   >
                     <div className="project-row h-full" data-current={selectedProject === p.id}>
-                      <button type="button" onClick={() => onSelect(p.id)} aria-label={`Select project ${p.name}`} aria-pressed={selectedProject === p.id}>
+                      <button type="button" onClick={() => onSelect(p.id)} aria-label={t('project.selectNamed', { name: p.name })} aria-pressed={selectedProject === p.id}>
                         <span className="block truncate text-sm font-bold" title={p.name}>{p.name}</span>
                         <span className="block truncate text-xs text-(--workspace-muted)">{formatDate(p.updated_at)}</span>
                       </button>
-                      <button type="button" onClick={() => onDelete(p.id)} aria-label={`Delete project ${p.name}`}
+                      <button type="button" onClick={() => onDelete(p.id)} aria-label={t('project.deleteNamed', { name: p.name })}
                         className="project-delete text-lg">×</button>
                     </div>
                   </div>
@@ -160,7 +164,7 @@ export function ProjectSelector({
         >
           <GlassCard className="p-4">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">📝 {t('memory.addEntry')}</h3>
+              <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-200">{t('project.notes')}</h3>
               <RippleButton onClick={() => onSaveMemory(localMemory)} variant="secondary" className="!px-2 !py-1 !text-xs">
                 {t('common.save')}
               </RippleButton>
@@ -168,8 +172,8 @@ export function ProjectSelector({
             <AutoResizeTextarea
               value={localMemory}
               onChange={handleMemoryChange}
-              placeholder="Tech stack, conventions, patterns..."
-              aria-label="Project memory notes"
+              placeholder={t('project.notesPlaceholder')}
+              aria-label={t('project.notesLabel')}
               maxLength={maxMemoryLength}
               className="min-h-24"
             />

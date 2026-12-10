@@ -6,7 +6,7 @@
 
 import { memo, useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { RequirementsReview } from '../panels/RequirementsReview';
-import { taskDisplayName } from '../selectors/taskLibraryCopy';
+import { describeTask, taskDisplayName } from '../selectors/taskLibraryCopy';
 import { TaskSelector } from '../selectors/TaskSelector';
 import { LazyChatArea, LazyCodebasePanel, LazySessionHistory, LazyScreenshotUploader, LazySuspense } from './LazyComponents';
 import { TabPanel, Tabs } from '../ui';
@@ -192,7 +192,9 @@ export const MainContent = memo(function MainContent({
           {selectedTask && (
             <section aria-label={t('task.current')} className="workspace-document-head">
               <div className="min-w-0">
+                <p className="desk-context-label">{t('task.resultType')}</p>
                 <h2 className="workspace-document-title">{taskDisplayName(selectedTask)}</h2>
+                <p className="mt-1 text-sm text-(--workspace-muted)">{describeTask(selectedTask)}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="workspace-quiet-button" onClick={() => {
@@ -211,7 +213,12 @@ export const MainContent = memo(function MainContent({
           <div id={pickerId} hidden={!choosingTask}>
             {choosingTask && (
               <>
-                {!selectedTask && <h2 className="workspace-index-title"><span className="workspace-step" aria-hidden="true">02</span>{t('task.pick')}</h2>}
+                {!selectedTask && (
+                  <div className="desk-picker-heading">
+                    <h2 className="workspace-index-title"><span className="workspace-step" aria-hidden="true">02</span>{t('task.pick')}</h2>
+                    <p className="text-sm text-(--workspace-muted)">{t('task.resultHint')}</p>
+                  </div>
+                )}
                 <TaskSelector selectedTask={selectedTask} onSelect={selectTask} searchRef={searchInput} />
               </>
             )}

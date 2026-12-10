@@ -70,6 +70,11 @@ export function taskLibraryCopy(task: TaskType): Details {
   return byLanguage[getLocale()][task.id] ?? [task.label, ''];
 }
 
+export function describeTask(taskId: string): string {
+  const task = TASK_TYPES.find(item => item.id === taskId);
+  return task ? taskLibraryCopy(task)[1] : '';
+}
+
 export function taskDisplayName(taskId: string): string {
   const task = TASK_TYPES.find(item => item.id === taskId);
   return task ? taskLibraryCopy(task)[0] : taskId;

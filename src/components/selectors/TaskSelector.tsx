@@ -1,8 +1,8 @@
 /** A compact task index: categories organize work, rows describe the result. */
-import { useState, useId } from 'react';
+import { useState, useId, useRef } from 'react';
 import type { RefObject } from 'react';
 import { TASK_TYPES, TASK_CATEGORIES, type TaskCategory } from '../../config';
-import { t } from '../../lib/i18n';
+import { getLocale, t } from '../../lib/i18n';
 import { taskLibraryCopy } from './taskLibraryCopy';
 
 interface TaskSelectorProps {
@@ -15,10 +15,13 @@ export function TaskSelector({ selectedTask, onSelect, searchRef }: TaskSelector
   const [activeCategory, setActiveCategory] = useState<TaskCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const groupId = useId();
-  const query = searchQuery.trim().toLocaleLowerCase();
+  const localSearch = useRef<HTMLInputElement>(null);
+  const input = searchRef ?? localSearch;
+  const locale = getLocale();
+  const query = searchQuery.trim().toLocaleLowerCase(locale);
   const rows = TASK_TYPES.map(task => ({ task, copy: taskLibraryCopy(task) })).filter(({ task, copy }) =>
     (activeCategory === 'all' || task.category === activeCategory)
-    && (!query || [task.id.replace(/_/g, ' '), task.label, ...copy].some(value => value.toLocaleLowerCase().includes(query))));
+    && (!query || [task.id.replace(/_/g, ' '), task.label, ...copy].some(value => value.toLocaleLowerCase(locale).includes(query))));
   const groups = TASK_CATEGORIES.filter(category => category !== 'all')
     .map(category => ({ category, tasks: rows.filter(row => row.task.category === category) }))
     .filter(group => group.tasks.length > 0);
@@ -32,15 +35,21 @@ export function TaskSelector({ selectedTask, onSelect, searchRef }: TaskSelector
             <path d="m12.5 12.5 4 4" strokeLinecap="round" />
           </svg>
           <input
-            ref={searchRef}
+            ref={input}
             type="text"
             placeholder={t('task.search')}
             value={searchQuery}
             onChange={event => setSearchQuery(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing && query && rows.length === 1 && rows[0]) {
+                event.preventDefault();
+                onSelect(rows[0].task.id);
+              }
+            }}
             aria-label={t('task.searchLabel')}
           />
           {searchQuery && (
-            <button type="button" onClick={() => setSearchQuery('')} aria-label={t('task.clearSearch')}>
+            <button type="button" onClick={() => { setSearchQuery(''); input.current?.focus(); }} aria-label={t('task.clearSearch')}>
               <span aria-hidden="true">×</span>
             </button>
           )}
@@ -54,8 +63,18 @@ export function TaskSelector({ selectedTask, onSelect, searchRef }: TaskSelector
           ))}
         </div>
       </div>
+      {rows.length > 0 && (query || activeCategory !== 'all') && (
+        <p className="desk-match-count" role="status">{t('task.matches', { count: String(rows.length) })}</p>
+      )}
       {groups.length === 0 ? (
-        <p className="task-index-empty" role="status">{t('task.noModules', { query: searchQuery })}</p>
+        <div className="desk-no-results">
+          <p role="status">{t('task.noModules', { query: searchQuery })}</p>
+          <button type="button" className="workspace-quiet-button" onClick={() => {
+            setActiveCategory('all');
+            setSearchQuery('');
+            input.current?.focus();
+          }}>{t('task.resetFilters')}</button>
+        </div>
       ) : (
         <div className="task-index-groups" data-multiple={groups.length > 1}>
           {groups.map(({ category, tasks }) => (
