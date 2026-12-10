@@ -180,7 +180,7 @@ export const MainContent = memo(function MainContent({
                   value={context} onChange={event => onContextChange(event.target.value)}
                   placeholder={t('chat.starterPlaceholder')}
                   className="workspace-source workspace-writing-input" />
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="desk-draft-footer">
                   <span className="text-xs text-(--workspace-muted)" role="status">
                     {t(draftSaveStatus === 'saved' ? 'chat.draftSaved' : draftSaveStatus === 'pending' ? 'chat.draftSaving'
                       : draftSaveStatus === 'failed' ? 'chat.draftFailed' : draftSaveStatus === 'conflict' ? 'chat.draftConflict' : 'chat.starterHelp')}

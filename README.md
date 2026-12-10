@@ -119,6 +119,8 @@ npm run preview   # preview locally
 
 ## Features
 
+[Focus view](docs/screenshots/focus-mode.png) hides the project panel without closing your task. Clicking the project name brings the panel back.
+
 The workspace header shows the active project and jumps directly to project tools. Personal and project drafts stay separate. [Project switching on mobile](docs/screenshots/project-mobile.png).
 
 Bug-report drafts separate observed behavior, expected behavior, steps, and open questions. Copy a localized issue draft or view the original response. [Example bug report](docs/screenshots/bug-report.png).

@@ -96,13 +96,13 @@ export const ChatOutput = memo(function ChatOutput({
 
   return (
     <section className="workspace-paper workspace-result space-y-3" aria-labelledby={headingId}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="desk-output-head">
         <h3 ref={headingRef} id={headingId} tabIndex={-1} className="workspace-pane-title">
           {t(loading ? 'chat.generating' : testCases ? 'chat.caseOutput' : bugReport ? 'chat.bugOutput' : 'chat.output')}
         </h3>
         <button type="button" className="workspace-panel-jump workspace-inline-button" onClick={onJumpToSource}>{t('chat.jumpToSource')}</button>
         {output && !loading && (
-          <div className="flex items-center gap-2">
+          <div className="desk-output-actions">
             <RippleButton onClick={onCopy} variant="secondary" className="!px-3 !py-1.5 !text-xs" aria-label={t('chat.copyOutput')}>
               {t('common.copy')}
             </RippleButton>

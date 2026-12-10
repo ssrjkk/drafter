@@ -198,18 +198,16 @@ export const ChatArea = memo(function ChatArea({
                 ))}
               </div>
             )}
-            <p className="mt-3 text-xs text-gray-600 dark:text-gray-400">
-              {t(projectId === null ? 'chat.personalWorkingCopy' : 'chat.projectWorkingCopy')}
-            </p>
-            {selectedTask === 'screenshot_analysis' && (
-              <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{t('chat.attachmentTemporary')}</p>
-            )}
-            <div role="status" className="mt-1 text-xs text-gray-600 dark:text-gray-400">
-              {draftSaveStatus === 'saved' ? t('chat.draftSaved')
-                : draftSaveStatus === 'pending' ? t('chat.draftSaving')
-                : draftSaveStatus === 'failed' ? t('chat.draftFailed')
-                : draftSaveStatus === 'conflict' ? t('chat.draftConflict') : null}
-            </div>
+            <footer className="desk-source-meta">
+              <p>{t(projectId === null ? 'chat.personalWorkingCopy' : 'chat.projectWorkingCopy')}</p>
+              <span role="status" data-warning={draftSaveStatus === 'failed' || draftSaveStatus === 'conflict'}>
+                {draftSaveStatus === 'saved' ? t('chat.draftSaved')
+                  : draftSaveStatus === 'pending' ? t('chat.draftSaving')
+                  : draftSaveStatus === 'failed' ? t('chat.draftFailed')
+                  : draftSaveStatus === 'conflict' ? t('chat.draftConflict') : null}
+              </span>
+              {selectedTask === 'screenshot_analysis' && <p className="basis-full">{t('chat.attachmentTemporary')}</p>}
+            </footer>
           </section>
 
           {unsupportedImage && <p role="status" className="text-sm text-gray-700 dark:text-gray-300">
