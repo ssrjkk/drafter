@@ -32,12 +32,12 @@ test.describe('Task selection', () => {
 
     await page.waitForLoadState('domcontentloaded', { timeout: 5000 });
 
-    const taskCard = page.locator('text=/bug report|test plan|test cases/i').first();
+    const taskCard = page.getByRole('button', { name: 'Select task Test Plan', exact: true });
     await expect(taskCard).toBeVisible({ timeout: 5000 });
 
     await taskCard.click();
 
-    const chatArea = page.locator('textarea').first();
+    const chatArea = page.getByRole('textbox', { name: 'Task description input', exact: true });
     await expect(chatArea).toBeVisible({ timeout: 5000 });
   });
 });

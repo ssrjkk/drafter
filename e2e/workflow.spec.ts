@@ -24,12 +24,12 @@ test.describe('Full QA workflow', () => {
     await reviewTab.click();
     await page.waitForTimeout(300);
 
-    const taskCard = page.locator('text=/bug report|test plan|test case/i').first();
+    const taskCard = page.getByRole('button', { name: 'Select task Bug Report', exact: true });
     await expect(taskCard).toBeVisible({ timeout: 3000 });
     await taskCard.click();
     await page.waitForTimeout(500);
 
-    const chatArea = page.locator('textarea').first();
+    const chatArea = page.getByRole('textbox', { name: 'Task description input', exact: true });
     await expect(chatArea).toBeVisible({ timeout: 5000 });
   });
 

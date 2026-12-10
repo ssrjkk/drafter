@@ -40,8 +40,8 @@ test.describe('Project management', () => {
     await projectCard.click();
     await page.waitForTimeout(500);
 
-    const chatArea = page.locator('textarea').first();
-    await expect(chatArea).toBeVisible({ timeout: 5000 });
+    const projectMemory = page.getByRole('textbox', { name: 'Project memory notes', exact: true });
+    await expect(projectMemory).toBeVisible({ timeout: 5000 });
   });
 
   test('shows API key button when not configured', async ({ page }) => {
