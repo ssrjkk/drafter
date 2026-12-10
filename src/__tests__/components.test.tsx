@@ -100,7 +100,7 @@ describe('TaskSelector', () => {
   it('highlights selected task', () => {
     render(<TaskSelector selectedTask="test_plan" onSelect={mockOnSelect} />);
     expect(screen.getByText('Test Plan')).toBeInTheDocument();
-    const taskElement = screen.getByText('Test Plan').closest('[class*="rounded"]');
-    expect(taskElement).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Select task Test Plan' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Select task Test Cases' })).toHaveAttribute('aria-pressed', 'false');
   });
 });

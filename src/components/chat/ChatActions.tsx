@@ -6,6 +6,7 @@
 
 import { RippleButton } from '../ui';
 import { t } from '../../lib/i18n';
+import { useAppStore } from '../../store/useAppStore';
 
 interface ChatActionsProps {
   loading: boolean;
@@ -60,9 +61,13 @@ export function ChatActions({
 
       {busyElsewhere && <p role="status" className="text-sm text-gray-600 dark:text-gray-400">{t('chat.busyElsewhere')}</p>}
       {!apiKeyValid && !loading && (
-        <p className="text-xs text-center text-gray-500">
-          {t('chat.apiKeyHint')}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="text-(--workspace-muted)">{t('chat.apiKeyHint')}</span>
+          <button type="button" onClick={() => useAppStore.getState().setShowApiKeyInput(true)}
+            className="min-h-9 text-(--workspace-accent) underline decoration-from-font underline-offset-4">
+            {t('apiKey.connectLabel')}
+          </button>
+        </div>
       )}
     </>
   );

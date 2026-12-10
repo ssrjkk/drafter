@@ -71,6 +71,10 @@ test.describe('localized library on a narrow mobile screen', () => {
     await action.focus();
     await action.press('Enter');
     await expect(page.getByRole('heading', { name: 'Баг-репорт', exact: true })).toBeVisible();
+    await page.locator('main').getByRole('button', { name: 'Подключить API-ключ', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
     const width = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, screen: innerWidth }));
     expect(width.content).toBeLessThanOrEqual(width.screen);
   });
