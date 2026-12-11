@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { getLocale } from '../../lib/i18n';
 import { MAX_REVIEW_INPUT } from '../../lib/requirementsReview';
 import { diffPlainRequirements, EMPTY_PLAIN_REVIEW, parsePlainReviewDraft, type PlainReviewDraft } from '../../lib/plainRequirementsDiff';
@@ -31,8 +31,32 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
   const [showUnchanged, setShowUnchanged] = useState(false);
   const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null);
   const savedRaw = useRef(initial.raw);
+  const hasUnsavedEdits = useRef(false);
   const copyVersion = useRef(0);
   const result = useMemo(() => diffPlainRequirements(draft), [draft]);
+
+  useEffect(() => {
+    const syncSavedDraft = (event: StorageEvent) => {
+      if (event.storageArea !== window.localStorage ||
+          (event.key !== storageKey && event.key !== null) || hasUnsavedEdits.current) return;
+      // Read the latest value rather than replaying possibly queued storage events.
+      const restored = readDraft(storageKey);
+      if (restored.failed) {
+        setSaveFailed(true);
+        return;
+      }
+      if (restored.raw !== savedRaw.current) {
+        savedRaw.current = restored.raw;
+        copyVersion.current++;
+        setCopyStatus(null);
+        setPasteRejected(false);
+        setDraft(restored.value);
+      }
+      setSaveFailed(false);
+    };
+    window.addEventListener('storage', syncSavedDraft);
+    return () => window.removeEventListener('storage', syncSavedDraft);
+  }, [storageKey]);
 
   const clearCopy = () => {
     copyVersion.current++;
@@ -49,11 +73,13 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
     setPasteRejected(false);
     const next = { ...draft, [key]: text };
     setDraft(next);
+    hasUnsavedEdits.current = true;
     try {
       if (localStorage.getItem(storageKey) !== savedRaw.current) throw new Error('Draft changed');
       const raw = JSON.stringify({ ...next, version: 1 });
       localStorage.setItem(storageKey, raw);
       savedRaw.current = raw;
+      hasUnsavedEdits.current = false;
       setSaveFailed(false);
     } catch {
       setSaveFailed(true);
@@ -64,6 +90,7 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
     if (restored.failed) return;
     clearCopy();
     savedRaw.current = restored.raw;
+    hasUnsavedEdits.current = false;
     setDraft(restored.value);
     setSaveFailed(false);
   };
