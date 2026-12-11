@@ -6,8 +6,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { KeyboardShortcuts } from '../lib/keyboardShortcuts';
 
 function fireKey(key: string, opts: Partial<KeyboardEventInit> = {}, target?: HTMLElement) {
-  const e = new KeyboardEvent('keydown', { key, bubbles: true, ...opts });
+  const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...opts });
   (target ?? document).dispatchEvent(e);
+  return e;
 }
 
 describe('KeyboardShortcuts', () => {
@@ -38,6 +39,19 @@ describe('KeyboardShortcuts', () => {
     KeyboardShortcuts.register({ key: 'k', ctrl: true, handler, description: 'test', category: 'test' });
     fireKey('k', { ctrlKey: true });
     expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it('requires an exact Shift and Alt match before executing', () => {
+    const execute = vi.fn();
+    const shifted = vi.fn();
+    KeyboardShortcuts.register({ key: 'e', ctrl: true, handler: execute, description: 'execute', category: 'test' });
+    KeyboardShortcuts.register({ key: 'e', ctrl: true, shift: true, handler: shifted, description: 'shifted', category: 'test' });
+    expect(fireKey('e', { ctrlKey: true }).defaultPrevented).toBe(true);
+    fireKey('E', { ctrlKey: true, shiftKey: true });
+    expect(fireKey('e', { ctrlKey: true, altKey: true }).defaultPrevented).toBe(false);
+    fireKey('E', { metaKey: true, shiftKey: true });
+    expect(execute).toHaveBeenCalledOnce();
+    expect(shifted).toHaveBeenCalledTimes(2);
   });
 
   it('unregister stops triggering', () => {

@@ -4,7 +4,7 @@
  * @author ssrjkk
  */
 
-import { STORAGE_KEYS } from './constants';
+import { APP_AUTHOR, APP_FOOTER, APP_NAME, STORAGE_KEYS } from './constants';
 
 type NestedMessages = Record<string, string | Record<string, string | Record<string, string>>>;
 
@@ -21,7 +21,7 @@ const messages: Record<Locale, NestedMessages> = {
       darkTheme: 'Dark theme',
       focusMode: 'Focus view (hide project panel)', focusShort: 'Focus',
       subtitle: 'AI-Powered QA Assistant',
-      footer: 'Drafter by ssrjkk | MIT License',
+      footer: APP_FOOTER,
     },
     common: {
       save: 'Save',
@@ -390,7 +390,7 @@ const messages: Record<Locale, NestedMessages> = {
       darkTheme: 'Тёмная тема',
       focusMode: 'Режим фокуса: скрыть панель проектов', focusShort: 'Фокус',
       subtitle: 'AI-ассистент для QA',
-      footer: 'Drafter by ssrjkk | MIT License',
+      footer: `${APP_NAME} · Сделано ${APP_AUTHOR} | MIT License`,
     },
     common: {
       save: 'Сохранить',
@@ -759,7 +759,7 @@ const messages: Record<Locale, NestedMessages> = {
       darkTheme: 'Темна тема',
       focusMode: 'Режим фокуса: сховати панель проєктів', focusShort: 'Фокус',
       subtitle: 'AI-асистент для QA',
-      footer: 'Drafter by ssrjkk | MIT License',
+      footer: `${APP_NAME} · Зроблено ${APP_AUTHOR} | MIT License`,
     },
     common: {
       save: 'Зберегти',
