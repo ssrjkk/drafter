@@ -19,7 +19,7 @@ import { keyManager } from './lib/keyManagement';
 import { sanitizeErrorForDisplay } from './lib/utils';
 import { UseCasesProvider } from './presentation';
 import { useAppStore } from './store/useAppStore';
-import { APP_NAME, APP_FOOTER } from './lib/constants';
+import { APP_NAME } from './lib/constants';
 import { t } from './lib/i18n';
 import { LazySuspense } from './components/features/LazyComponents';
 
@@ -175,7 +175,7 @@ function AppInner() {
         )}
       </div>
       <footer className="relative z-10 text-center pb-8 text-xs text-gray-600 dark:text-gray-400">
-        {APP_FOOTER}
+        {t('app.footer')}
       </footer>
     </WorkspaceFrame>
     {showApiKeyInput && (

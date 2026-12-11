@@ -16,6 +16,15 @@ describe('i18n', () => {
     expect(t('app.name')).toBe('Drafter');
   });
 
+  it.each([
+    ['en', 'Made by'],
+    ['ru', 'Сделано'],
+    ['uk', 'Зроблено'],
+  ] as const)('shows author credit and keeps the MIT notice in %s', (locale, credit) => {
+    setLocale(locale);
+    expect(t('app.footer')).toBe(`Drafter · ${credit} ssrjkk | MIT License`);
+  });
+
   it('t() returns key when not found', () => {
     expect(t('nonexistent.key')).toBe('nonexistent.key');
   });
