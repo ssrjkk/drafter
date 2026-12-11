@@ -58,10 +58,15 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md' 
       const first = focusable[0]!;
       const last = focusable[focusable.length - 1]!;
 
-      if (e.shiftKey && document.activeElement === first) {
+      const active = document.activeElement;
+      const atDialogStart = active === contentRef.current || !contentRef.current.contains(active);
+      if (atDialogStart) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && active === first) {
         e.preventDefault();
         last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
+      } else if (!e.shiftKey && active === last) {
         e.preventDefault();
         first.focus();
       }
