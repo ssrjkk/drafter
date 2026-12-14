@@ -91,7 +91,9 @@ npm install && npm run dev
 
 Open `http://localhost:5173`, enter your API key, pick a task type, describe your context, and hit Execute.
 
-> **No API key?** Use Groq or DeepSeek — both are free and don't require a credit card.
+> **No API key?** Open the [live demo](https://ssrjkk.github.io/drafter/) and try local requirements comparison. AI generation requires a configured provider key; check the provider's current pricing and limits.
+>
+> **Evaluating Drafter with a QA team?** Use the [team pilot guide](docs/team-pilot.md) to compare requirements and measure review effort with synthetic data before connecting an AI provider.
 
 <details>
 <summary><b>Docker</b></summary>
