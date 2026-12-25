@@ -25,14 +25,14 @@
   },
   "dependencies": {
     "@fontsource-variable/onest": "5.3.2",
-    "@tanstack/react-virtual": "^3.14.26",
-    "immer": "^11.2.9",
+    "@tanstack/react-virtual": "^3.15.4",
+    "immer": "^11.2.16",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "sql.js": "^1.15.2",
-    "zustand": "^5.1.0"
+    "sql.js": "^1.17.0",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
