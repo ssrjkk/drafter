@@ -36,12 +36,12 @@ async function getLsCryptoKey(): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', passphrase, 'PBKDF2', false, ['deriveKey']);
 }
 
-function generateIv(): Uint8Array {
+function generateIv(): Uint8Array<ArrayBuffer> {
   return crypto.getRandomValues(new Uint8Array(12));
 }
 
 /** Random per-install salt: a constant salt derives the same key everywhere. */
-function getLsSalt(): Uint8Array {
+function getLsSalt(): Uint8Array<ArrayBuffer> {
   const existing = localStorage.getItem(LS_SALT_KEY);
   if (existing) {
     try {
@@ -223,7 +223,8 @@ export class LocalStorageFallback implements StorageProvider {
     const aesKey = await deriveLsAesKey(passphrase);
     const iv = generateIv();
     const encrypted = new Uint8Array(
-      await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, data),
+      // WebCrypto requires an ArrayBuffer-backed input. Copy just the input view.
+      await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, new Uint8Array(data)),
     );
     const combined = new Uint8Array(iv.length + encrypted.length);
     combined.set(iv, 0);

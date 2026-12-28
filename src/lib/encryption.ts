@@ -26,7 +26,7 @@ function lsRemoveItem(key: string): void {
   try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
 }
 
-async function getOrCreateSalt(): Promise<Uint8Array> {
+async function getOrCreateSalt(): Promise<Uint8Array<ArrayBuffer>> {
   const storedSalt = lsGetItem(STORAGE_KEYS.salt);
   if (storedSalt) {
     return base64ToArrayBuffer(storedSalt);
@@ -53,7 +53,7 @@ async function getOrCreateLegacyKey(): Promise<string> {
  * installs that have not set a master password; new writes always go through
  * the master-password vault.
  */
-async function legacyDeriveKey(salt: Uint8Array): Promise<CryptoKey> {
+async function legacyDeriveKey(salt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
   const encoder = new TextEncoder();
   const passphrase = await getOrCreateLegacyKey();
   const keyMaterial = await crypto.subtle.importKey(
