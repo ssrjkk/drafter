@@ -26,6 +26,13 @@ describe('LocalStorageFallback', () => {
     }
   });
 
+  it('persists only the encrypted view bytes, not its surrounding buffer', async () => {
+    const bytes = new Uint8Array([99, 1, 2, 3, 88]);
+    await storage.save(bytes.subarray(1, 4));
+    const loaded = await storage.load(true);
+    expect(loaded).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
   it('clears saved data', async () => {
     await storage.save(new Uint8Array([10, 20]));
     await storage.clear();

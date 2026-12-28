@@ -33,6 +33,13 @@ describe('base64', () => {
     expect(decoded).toEqual(bytes);
   });
 
+  it('encodes only the visible bytes of a typed-array view', () => {
+    const bytes = new Uint8Array([99, 1, 2, 3, 88]);
+    const encoded = arrayBufferToBase64(bytes.subarray(1, 4));
+    expect(encoded).toBe('AQID');
+    expect(base64ToArrayBuffer(encoded)).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
   it('handles large data (chunked encoding)', () => {
     const size = 20000;
     const bytes = new Uint8Array(size);

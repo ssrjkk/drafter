@@ -72,7 +72,7 @@ interface UnlockGate {
 
 const GATE_KEY = 'unlock-gate';
 
-async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+async function deriveKey(password: string, salt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
   const keyMaterial = await crypto.subtle.importKey(
     'raw',
     new TextEncoder().encode(password),
@@ -178,7 +178,7 @@ export class KeyManager {
         throw new VaultLockedError(gate.lockedUntil - now);
       }
 
-      const storedSalt = await idbGet<ArrayBuffer>(db, SALT_KEY);
+      const storedSalt = await idbGet<ArrayBuffer | Uint8Array>(db, SALT_KEY);
       const storedVerify = await idbGet<string>(db, VERIFY_KEY);
 
       if (storedSalt && !storedVerify) {
@@ -198,7 +198,9 @@ export class KeyManager {
           await idbPut(db, SALT_KEY, newSalt);
           this.masterKey = newKey;
         } else {
-          const key = await deriveKey(password, new Uint8Array(storedSalt));
+          // Legacy records may be buffers or typed-array views; retain only their visible bytes.
+          const salt = ArrayBuffer.isView(storedSalt) ? Uint8Array.from(storedSalt) : new Uint8Array(storedSalt);
+          const key = await deriveKey(password, salt);
           const decrypted = await decryptWith(key, storedVerify!);
           if (decrypted !== VERIFY_PLAINTEXT && decrypted !== LEGACY_VERIFY_PLAINTEXT) {
             throw new Error('Invalid master password');
