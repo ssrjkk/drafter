@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { parseToolCall } from '../lib/toolParser';
 import { useAppStore } from '../store/useAppStore';
 import { CircuitBreaker, CircuitBreakerOpenError } from '../lib/circuitBreaker';
