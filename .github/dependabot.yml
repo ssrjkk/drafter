@@ -11,6 +11,10 @@ updates:
       # Возобновить, когда у плагина выйдет поддержка eslint 10.
       - dependency-name: eslint
         update-types: [version-update:semver-major]
+      # TypeScript 7 is incompatible with typescript-eslint's <6.1 peer range.
+      # Revisit after the lint stack supports the next major; security updates remain enabled.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     groups:
       production-dependencies:
         dependency-type: production
