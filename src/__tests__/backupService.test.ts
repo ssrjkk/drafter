@@ -67,4 +67,60 @@ describe('BackupService', () => {
     const result = BackupService.resolveConflict(local, [], remote, []);
     expect(result.projects[0]!.name).toBe('New');
   });
+
+  it('does not report success or overwrite the last backup when index persistence fails', async () => {
+    const { BackupService } = await import('../lib/backupService');
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+      const first = BackupService.createBackup([], []);
+      expect(first).not.toBeNull();
+      const originalSet = ls.setItem.getMockImplementation()!;
+      ls.setItem.mockImplementation((key, value) => {
+        if (key === 'drafter-backup-index') throw new DOMException('Quota', 'QuotaExceededError');
+        originalSet(key, value);
+      });
+      expect(BackupService.createBackup([{ id: 1, name: 'P', created_at: '', updated_at: '' }], [])).toBeNull();
+      expect(BackupService.listBackups()).toEqual([first]);
+      expect(BackupService.restoreBackup(first!.timestamp)).toEqual({ projects: [], memoryEntries: [] });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('assigns distinct backups created in the same millisecond', async () => {
+    const { BackupService } = await import('../lib/backupService');
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+      const first = BackupService.createBackup([], []);
+      const second = BackupService.createBackup([], []);
+      expect(first?.timestamp).not.toBe(second?.timestamp);
+      expect(BackupService.listBackups()).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+
+  it('retries unchanged data after a failed automatic backup', async () => {
+    const { BackupService } = await import('../lib/backupService');
+    const create = vi.spyOn(BackupService, 'createBackup').mockReturnValueOnce(null);
+    vi.useFakeTimers();
+    try {
+      BackupService.startAutoBackup(() => ({
+        projects: [{ id: 123, name: 'Pending', created_at: '', updated_at: '' }],
+        memoryEntries: [],
+      }));
+      vi.advanceTimersByTime(5 * 60 * 1000);
+      expect(create).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(5 * 60 * 1000);
+      expect(create).toHaveBeenCalledTimes(2);
+      expect(BackupService.listBackups()).toHaveLength(1);
+    } finally {
+      BackupService.stopAutoBackup();
+      create.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });
