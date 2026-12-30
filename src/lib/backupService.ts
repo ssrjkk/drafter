@@ -121,8 +121,7 @@ function deleteBackupData(timestamp: string): void {
 }
 
 let autoBackupTimer: ReturnType<typeof setInterval> | null = null;
-let lastKnownProjects: Project[] = [];
-let lastKnownMemory: MemoryEntry[] = [];
+let lastKnownSnapshot = JSON.stringify({ projects: [], memoryEntries: [] });
 
 export const BackupService = {
   createBackup(projects: Project[], memoryEntries: MemoryEntry[]): BackupMeta | null {
@@ -239,12 +238,10 @@ export const BackupService = {
     autoBackupTimer = setInterval(() => {
       try {
         const { projects, memoryEntries } = getData();
-        const changed =
-          JSON.stringify(projects) !== JSON.stringify(lastKnownProjects) ||
-          JSON.stringify(memoryEntries) !== JSON.stringify(lastKnownMemory);
-        if (changed && this.createBackup(projects, memoryEntries)) {
-          lastKnownProjects = projects;
-          lastKnownMemory = memoryEntries;
+        // Hold the committed value, not a reference to mutable caller state.
+        const snapshot = JSON.stringify({ projects, memoryEntries });
+        if (snapshot !== lastKnownSnapshot && this.createBackup(projects, memoryEntries)) {
+          lastKnownSnapshot = snapshot;
         }
       } catch {
         if (import.meta.env.DEV) console.warn('[backupService] Auto-backup failed');

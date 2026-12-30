@@ -134,8 +134,11 @@ async function generatePdfBlob(options: PdfOptions): Promise<Blob> {
   yPos += 6;
 
   if (projectName) {
-    doc.text(`Project: ${projectName}`, margins.left, yPos);
-    yPos += 6;
+    for (const line of doc.splitTextToSize(`Project: ${projectName}`, contentWidth)) {
+      checkPageBreak(6);
+      doc.text(line, margins.left, yPos);
+      yPos += 6;
+    }
   }
 
   if (taskType) {

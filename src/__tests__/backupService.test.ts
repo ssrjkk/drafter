@@ -142,4 +142,23 @@ describe('BackupService', () => {
     ls.setItem(`drafter-backup-${first!.timestamp}`, '{"projects":[],"memoryEntries":[]}');
     expect(BackupService.restoreBackup(first!.timestamp)).toBeNull();
   });
+
+  it('detects in-place edits in data returned by the automatic backup reader', async () => {
+    const { BackupService } = await import('../lib/backupService');
+    const projects = [{ id: 987, name: 'Original', created_at: '', updated_at: '' }];
+    vi.useFakeTimers();
+    try {
+      BackupService.startAutoBackup(() => ({ projects, memoryEntries: [] }));
+      vi.advanceTimersByTime(5 * 60 * 1000);
+      expect(BackupService.listBackups()).toHaveLength(1);
+      projects[0]!.name = 'Updated';
+      vi.advanceTimersByTime(5 * 60 * 1000);
+      const index = BackupService.listBackups();
+      expect(index).toHaveLength(2);
+      expect(BackupService.restoreBackup(index[0]!.timestamp)?.projects[0]?.name).toBe('Updated');
+    } finally {
+      BackupService.stopAutoBackup();
+      vi.useRealTimers();
+    }
+  });
 });

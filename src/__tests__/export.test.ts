@@ -211,6 +211,15 @@ describe('exportUtils', () => {
   });
 
   describe('toPdf()', () => {
+    it('wraps a long project name without dropping its characters', async () => {
+      const projectName = 'W'.repeat(100);
+      const pdf = await exportUtils.toPdf({ output: 'Result', projectName });
+      const text = await pdf.text();
+      const lines = [...text.matchAll(/\((?:Project: )?(W+)\) Tj/g)].map(match => match[1]);
+      expect(lines.length).toBeGreaterThan(1);
+      expect(lines.join('')).toBe(projectName);
+    });
+
     it('produces PDF blob', async () => {
       const blob = await exportUtils.toPdf(baseOptions);
       expect(blob).toBeInstanceOf(Blob);

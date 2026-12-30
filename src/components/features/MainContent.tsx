@@ -26,6 +26,7 @@ interface MainContentProps {
   outputSource: string | null;
   draftSaveStatus: DraftSaveStatus;
   projectId: number | null;
+  projectName?: string;
   onShowGuide: () => void;
   loading: boolean;
   busyElsewhere: boolean;
@@ -62,6 +63,7 @@ export const MainContent = memo(function MainContent({
   outputSource,
   draftSaveStatus,
   projectId,
+  projectName,
   onShowGuide,
   loading,
   busyElsewhere,
@@ -256,6 +258,7 @@ export const MainContent = memo(function MainContent({
                 outputSource={outputSource}
                 draftSaveStatus={draftSaveStatus}
                 projectId={projectId}
+                projectName={projectName}
                 loading={loading}
                 busyElsewhere={busyElsewhere}
                 error={error}
