@@ -54,7 +54,11 @@ function loadBackupIndex(strict = false): BackupMeta[] {
     const saved = localStorage.getItem(STORAGE_KEYS.backupIndex);
     if (saved !== null) {
       const parsed: unknown = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.every(isBackupMeta)) return parsed;
+      if (Array.isArray(parsed) && parsed.every(isBackupMeta)) {
+        // Retention deletes payloads by timestamp. A duplicate index key
+        // could otherwise evict the payload of a backup that is still listed.
+        if (new Set(parsed.map(meta => meta.timestamp)).size === parsed.length) return parsed;
+      }
       throw new Error('Invalid backup index');
     }
   } catch (err) {

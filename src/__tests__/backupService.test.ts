@@ -136,6 +136,19 @@ describe('BackupService', () => {
     expect(ls.getItem(key)).toBe(original);
   });
 
+  it('does not evict a restorable backup referenced twice by a damaged index', async () => {
+    const { BackupService } = await import('../lib/backupService');
+    const projects = [{ id: 42, name: 'Keep me', created_at: '2025-01-01', updated_at: '2025-01-01' }];
+    const kept = BackupService.createBackup(projects, [])!;
+    const index = [kept, ...Array.from({ length: 3 }, () => BackupService.createBackup([], [])!), kept];
+    const oldIndex = JSON.stringify(index);
+    ls.setItem('drafter-backup-index', oldIndex);
+    const result = BackupService.createBackup([], []);
+    expect(BackupService.restoreBackup(kept.timestamp)).toEqual({ projects, memoryEntries: [] });
+    expect(result).toBeNull();
+    expect(ls.getItem('drafter-backup-index')).toBe(oldIndex);
+  });
+
   it('returns null for a syntactically valid backup with missing metadata', async () => {
     const { BackupService } = await import('../lib/backupService');
     const first = BackupService.createBackup([], []);
