@@ -37,14 +37,25 @@ function computeChecksum(data: string): string {
   return Math.abs(hash).toString(36);
 }
 
+function isBackupMeta(value: unknown): value is BackupMeta {
+  if (!value || typeof value !== 'object') return false;
+  const meta = value as Partial<BackupMeta>;
+  const count = (n: unknown): n is number =>
+    typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+  return meta.version === BACKUP_VERSION
+    && typeof meta.timestamp === 'string' && Number.isFinite(Date.parse(meta.timestamp))
+    && typeof meta.checksum === 'string'
+    && count(meta.projectsCount) && count(meta.memoryCount);
+}
+
 function loadBackupIndex(strict = false): BackupMeta[] {
   if (typeof localStorage === 'undefined') return [];
   try {
     const saved = localStorage.getItem(STORAGE_KEYS.backupIndex);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed;
-      throw new Error("Invalid backup index");
+    if (saved !== null) {
+      const parsed: unknown = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.every(isBackupMeta)) return parsed;
+      throw new Error('Invalid backup index');
     }
   } catch (err) {
     if (strict) throw err;
@@ -68,7 +79,16 @@ function loadBackupData(timestamp: string): BackupData | null {
   if (typeof localStorage === 'undefined') return null;
   try {
     const saved = localStorage.getItem(`${STORAGE_KEYS.backupPrefix}${timestamp}`);
-    if (saved) return JSON.parse(saved);
+    if (saved !== null) {
+      const data: unknown = JSON.parse(saved);
+      if (!data || typeof data !== 'object') return null;
+      const record = data as Partial<BackupData>;
+      if (!isBackupMeta(record.meta) || record.meta.timestamp !== timestamp
+          || !Array.isArray(record.projects) || !Array.isArray(record.memoryEntries)
+          || record.projects.length !== record.meta.projectsCount
+          || record.memoryEntries.length !== record.meta.memoryCount) return null;
+      return { meta: record.meta, projects: record.projects, memoryEntries: record.memoryEntries };
+    }
   } catch {
     if (import.meta.env.DEV) console.warn('[backupService] Failed to load backup data');
   }
@@ -171,8 +191,12 @@ export const BackupService = {
   },
 
   deleteBackup(timestamp: string): void {
-    const index = loadBackupIndex(true).filter(m => m.timestamp !== timestamp);
-    if (saveBackupIndex(index)) deleteBackupData(timestamp);
+    try {
+      const index = loadBackupIndex(true).filter(m => m.timestamp !== timestamp);
+      if (saveBackupIndex(index)) deleteBackupData(timestamp);
+    } catch {
+      // Do not delete data that is still referenced by an unreadable index.
+    }
   },
 
   hasConflicts(incoming: BackupMeta): { hasConflict: boolean; newerBackup?: BackupMeta } {

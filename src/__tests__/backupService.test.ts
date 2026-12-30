@@ -123,4 +123,23 @@ describe('BackupService', () => {
       vi.useRealTimers();
     }
   });
+
+  it('preserves a good backup when the persisted index has a malformed row', async () => {
+    const { BackupService } = await import('../lib/backupService');
+    const first = BackupService.createBackup([], []);
+    const key = `drafter-backup-${first!.timestamp}`;
+    const original = ls.getItem(key);
+    ls.setItem('drafter-backup-index', '[null]');
+    expect(BackupService.createBackup([], [])).toBeNull();
+    BackupService.deleteBackup(first!.timestamp);
+    expect(ls.getItem('drafter-backup-index')).toBe('[null]');
+    expect(ls.getItem(key)).toBe(original);
+  });
+
+  it('returns null for a syntactically valid backup with missing metadata', async () => {
+    const { BackupService } = await import('../lib/backupService');
+    const first = BackupService.createBackup([], []);
+    ls.setItem(`drafter-backup-${first!.timestamp}`, '{"projects":[],"memoryEntries":[]}');
+    expect(BackupService.restoreBackup(first!.timestamp)).toBeNull();
+  });
 });
