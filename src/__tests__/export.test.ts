@@ -138,6 +138,16 @@ describe('exportUtils', () => {
       expect(text).toContain('"say ""hi"""');
     });
 
+    it('quotes headers and carriage returns without splitting records', async () => {
+      const blob = await exportUtils.toCsv([{ 'first,last': 'Alpha\rBeta', 'say "hi"': 2 }]);
+      expect(await blob.text()).toBe('"first,last","say ""hi"""\n"Alpha\rBeta",2');
+    });
+
+    it('keeps literal text prefixes inside quoted cells and preserves numeric negatives', async () => {
+      const blob = await exportUtils.toCsv([{ text: '+note, next', count: -2 }]);
+      expect(await blob.text()).toBe('text,count\n"\t+note, next",-2');
+    });
+
     it('handles empty values', async () => {
       const rows: CsvRow[] = [{ a: 1, b: undefined }];
       const blob = await exportUtils.toCsv(rows);

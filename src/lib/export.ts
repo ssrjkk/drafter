@@ -220,24 +220,23 @@ export const exportUtils = {
 
   async toCsv(rows: CsvRow[], headers?: string[]): Promise<Blob> {
     const allHeaders = headers || Array.from(new Set(rows.flatMap(row => Object.keys(row))));
-    
+    const escapeCell = (value: string | number): string => {
+      let text = String(value);
+      // Prefix formula-like text before CSV escaping, so the prefix is inside
+      // the cell even when the original value also contains a comma or quote.
+      const literalText = typeof value === 'string' && /^[=+\-@\t\r]/.test(text);
+      if (literalText) text = `\t${text}`;
+      if (literalText || /[,"\r\n]/.test(text)) {
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+      return text;
+    };
+
     const csvLines = [
-      allHeaders.join(','),
-      ...rows.map(row => 
-        allHeaders.map(header => {
-          const value = row[header] ?? '';
-          let stringValue = String(value);
-          if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
-            stringValue = `"${stringValue.replace(/"/g, '""')}"`;
-          }
-          if (/^[=+\-@\t\r]/.test(stringValue)) {
-            stringValue = `\t${stringValue}`;
-          }
-          return stringValue;
-        }).join(',')
-      )
+      allHeaders.map(escapeCell).join(','),
+      ...rows.map(row => allHeaders.map(header => escapeCell(row[header] ?? '')).join(','))
     ];
-    
+
     return new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8' });
   },
 
