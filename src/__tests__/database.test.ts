@@ -205,3 +205,26 @@ describe('DatabaseService', () => {
   });
 
 });
+
+describe('strict backup reads', () => {
+  it('distinguishes a failed snapshot read from an actually empty database', async () => {
+    const SQL = await initSqlJs();
+    const db = new SQL.Database();
+    try {
+      db.run('CREATE TABLE projects (id INTEGER, name TEXT, updated_at TEXT)');
+      const strict = new DatabaseService(db, () => {}, true);
+      expect(strict.getProjects()).toEqual([]);
+      db.run("INSERT INTO projects VALUES (1, 'Saved project', '2026-01-01')");
+      expect(strict.getProjects()).toHaveLength(1);
+      // A damaged/partial database must not overwrite a good backup with empty arrays.
+      expect(() => strict.getMemoryEntries(1)).toThrow(/no such table/i);
+      expect(() => strict.getTasks(1)).toThrow(/no such table/i);
+      db.run('DROP TABLE projects');
+      expect(() => strict.getProject(1)).toThrow(/no such table/i);
+      // Non-backup read paths retain their historical graceful fallback.
+      expect(new DatabaseService(db, () => {}).getProjects()).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+});

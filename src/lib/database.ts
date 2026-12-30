@@ -17,7 +17,7 @@ export class DatabaseService {
   private lastError: string | null = null;
   private isInitialized = false;
 
-  constructor(private db: Database, private saveDb: () => void | Promise<void>) {}
+  constructor(private db: Database, private saveDb: () => void | Promise<void>, private strictReads = false) {}
 
   getLastError(): string | null {
     return this.lastError;
@@ -56,11 +56,11 @@ export class DatabaseService {
   }
 
   private queryAll<T>(sql: string, params?: (string | number | null)[]): T[] {
-    return queryAll<T>(this.db, sql, params);
+    return queryAll<T>(this.db, sql, params, this.strictReads);
   }
 
   private queryOne<T>(sql: string, params?: (string | number | null)[]): T | undefined {
-    return queryOne<T>(this.db, sql, params);
+    return queryOne<T>(this.db, sql, params, this.strictReads);
   }
 
   private insertAndReturnId(sql: string, params?: (string | number | null)[]): number {

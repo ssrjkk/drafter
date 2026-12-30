@@ -234,7 +234,7 @@ export function useDatabase() {
     if (!data) throw new Error('The stored database is unavailable');
     const latest = new runtime.sql.Database(data);
     try {
-      const service = new DatabaseService(latest, () => {});
+      const service = new DatabaseService(latest, () => {}, true);
       const all = service.getProjects();
       return { projects: all, memoryEntries: all.flatMap(project => service.getMemoryEntries(project.id)) };
     } finally { latest.close(); }
@@ -246,7 +246,7 @@ export function useDatabase() {
     if (!data) throw new Error('The stored database is unavailable');
     const latest = new runtime.sql.Database(data);
     try {
-      const service = new DatabaseService(latest, () => {});
+      const service = new DatabaseService(latest, () => {}, true);
       const project = service.getProject(projectId);
       return project ? { project, entries: service.getMemoryEntries(projectId), history: service.getTasks(projectId) } : null;
     } finally { latest.close(); }
