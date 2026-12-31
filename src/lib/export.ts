@@ -268,19 +268,26 @@ export const exportUtils = {
   },
 
   async downloadFile(blob: Blob, filename: string): Promise<void> {
+    const url = URL.createObjectURL(blob);
+    let anchor: HTMLAnchorElement | undefined;
+    let handedOff = false;
     try {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank');
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      handedOff = true;
+    } catch (error) {
+      // No noopener feature is requested here: null means the fallback was refused.
+      if (!window.open(url, '_blank')) throw error;
+      handedOff = true;
+    } finally {
+      anchor?.remove();
+      // A handoff is not proof of a completed download. Give the browser time
+      // to consume the object URL, but release it immediately on known failure.
+      if (handedOff) setTimeout(() => URL.revokeObjectURL(url), 1000);
+      else URL.revokeObjectURL(url);
     }
   },
 

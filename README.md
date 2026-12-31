@@ -183,7 +183,7 @@ New Test Cases results can be searched by ID or text, opened individually, and c
 
 ### Developer Experience
 
-- **698 tests** in 52 files (unit, integration, property-based)
+- **702 tests** in 52 files (unit, integration, property-based)
 - **49 E2E tests** in 12 spec files (Playwright)
 - **Lighthouse CI** in GitHub Actions
 - Pre-commit hooks (eslint, lint-staged)
@@ -269,7 +269,7 @@ The copy shortcut is deliberately `Ctrl + Shift + C` rather than plain `Ctrl + C
 ## Testing
 
 ```bash
-npm run test          # 698 unit/integration tests in 52 files
+npm run test          # 702 unit/integration tests in 52 files
 npm run test:watch    # Watch mode
 npm run test:e2e      # 49 Playwright E2E tests in 12 spec files
 ```

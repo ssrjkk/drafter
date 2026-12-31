@@ -183,7 +183,7 @@ npm run preview   # предпросмотр локально
 
 ### Developer Experience
 
-- **698 тестов** в 52 файлах (unit, integration, property-based)
+- **702 тестов** в 52 файлах (unit, integration, property-based)
 - **49 E2E тестов** в 12 spec-файлах (Playwright)
 - **Lighthouse CI** в GitHub Actions
 - Pre-commit хуки (eslint, lint-staged)
@@ -269,7 +269,7 @@ src/
 ## Тестирование
 
 ```bash
-npm run test          # 698 unit/integration тестов в 52 файлах
+npm run test          # 702 unit/integration тестов в 52 файлах
 npm run test:watch    # Watch mode
 npm run test:e2e      # 49 Playwright E2E тестов в 12 spec-файлах
 ```
