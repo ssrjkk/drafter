@@ -33,9 +33,11 @@ export function useMemoryEntries(selectedProject: number | null, db: UseDatabase
   }, [getMemoryEntries, setMemoryEntries]);
 
   const handleAddEntry = useCallback(async (entry: Omit<MemoryEntry, 'id' | 'created_at' | 'updated_at'>) => {
-    if (selectedProject && (await createMemoryEntry({ ...entry, project_id: selectedProject })) > 0) {
-      refreshMemory(selectedProject);
-    }
+    if (!selectedProject || entry.project_id !== selectedProject) return false;
+    const id = await createMemoryEntry(entry);
+    if (!(id > 0)) return false;
+    refreshMemory(selectedProject);
+    return true;
   }, [createMemoryEntry, refreshMemory, selectedProject]);
 
   const handleDeleteEntry = useCallback(async (id: number) => {
@@ -43,7 +45,9 @@ export function useMemoryEntries(selectedProject: number | null, db: UseDatabase
   }, [deleteMemoryEntry, refreshMemory, selectedProject]);
 
   const handleUpdateEntry = useCallback(async (id: number, updates: Partial<MemoryEntry>) => {
-    if (selectedProject && await updateMemoryEntry(id, updates)) refreshMemory(selectedProject);
+    if (!selectedProject || !await updateMemoryEntry(id, updates)) return false;
+    refreshMemory(selectedProject);
+    return true;
   }, [updateMemoryEntry, refreshMemory, selectedProject]);
 
   // An old cloud setting is never used for this explicitly local action.
