@@ -192,6 +192,7 @@ export const AppContent = memo(function AppContent({ db, toggleTheme }: AppConte
     />
   );
 
+  const projectName = projects.find(project => project.id === selectedProject)?.name;
   const main = (
     <MainContent
       selectedTask={selectedTask}
@@ -202,6 +203,7 @@ export const AppContent = memo(function AppContent({ db, toggleTheme }: AppConte
       outputSource={outputSource}
       draftSaveStatus={draftSaveStatus}
       projectId={selectedProject}
+      projectName={projectName}
       onShowGuide={() => setShowOnboarding(true)}
       loading={loadingHere}
       busyElsewhere={isLoading && !loadingHere}
@@ -235,7 +237,7 @@ export const AppContent = memo(function AppContent({ db, toggleTheme }: AppConte
 
   return (
     <>
-      <MainLayout sidebar={sidebar} main={main} projectName={projects.find(project => project.id === selectedProject)?.name ?? null} />
+      <MainLayout sidebar={sidebar} main={main} projectName={projectName ?? null} />
       {showOnboarding && (
         <Onboarding onComplete={() => setShowOnboarding(false)} />
       )}

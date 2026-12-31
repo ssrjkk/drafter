@@ -26,6 +26,7 @@ interface ChatAreaProps {
   outputSource?: string | null;
   draftSaveStatus?: DraftSaveStatus;
   projectId?: number | null;
+  projectName?: string;
   loading: boolean;
   busyElsewhere?: boolean;
   error: string | null;
@@ -52,6 +53,7 @@ export const ChatArea = memo(function ChatArea({
   outputSource = null,
   draftSaveStatus = 'idle',
   projectId = null,
+  projectName,
   loading,
   busyElsewhere = false,
   error,
@@ -267,6 +269,7 @@ export const ChatArea = memo(function ChatArea({
                 output={output}
                 context={outputSource ?? undefined}
                 taskType={selectedTask || undefined}
+                projectName={projectName}
                 onClose={() => setShowExportPanel(false)}
               />
             </LazySuspense>

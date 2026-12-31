@@ -2,6 +2,7 @@ import { SECURITY_CONFIG } from '../config/security';
 import type { Project, Task, MemoryEntry, MemoryCategory } from '../types';
 import { isMemoryCategory } from './memory';
 import { ProjectSchema } from './validation';
+import { isSqliteUtcTimestamp, parseTaskTimestamp } from './taskTimestamp';
 
 export const PROJECT_BACKUP_FORMAT = 'drafter-project';
 export const PROJECT_BACKUP_VERSION = 1;
@@ -70,14 +71,20 @@ export function parseProjectBackup(data: string): ProjectBackup {
     const task = object(raw);
     const ref = task?.ref;
     const date = task?.created_at;
+    const sqliteUtc = typeof date === 'string' && isSqliteUtcTimestamp(date);
+    const instant = typeof date === 'string' && date.length <= 40
+      ? parseTaskTimestamp(date) : NaN;
     if (typeof ref !== 'number' || !Number.isSafeInteger(ref) || ref < 1 || refs.has(ref)
-        || typeof date !== 'string' || date.length > 40 || !Number.isFinite(Date.parse(date))
+        || typeof date !== 'string' || !Number.isFinite(instant)
         || typeof task?.task_type !== 'string' || !/^[a-z0-9_:-]{1,120}$/i.test(task.task_type)
         || typeof task.context !== 'string' || typeof task.output !== 'string' || !task.output.trim()) {
       throw new ProjectBackupError('history');
     }
     refs.add(ref);
-    tasks.push({ ref, task_type: task.task_type, context: task.context, output: task.output, created_at: date });
+    // Preserve native SQLite UTC timestamps; convert other accepted date
+    // representations to an explicit UTC instant for storage and ordering.
+    const createdAt = sqliteUtc ? date : new Date(instant).toISOString();
+    tasks.push({ ref, task_type: task.task_type, context: task.context, output: task.output, created_at: createdAt });
   }
 
   const rawEntries = payload.memoryEntries ?? (legacy ? [] : null);

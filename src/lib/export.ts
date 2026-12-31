@@ -134,8 +134,11 @@ async function generatePdfBlob(options: PdfOptions): Promise<Blob> {
   yPos += 6;
 
   if (projectName) {
-    doc.text(`Project: ${projectName}`, margins.left, yPos);
-    yPos += 6;
+    for (const line of doc.splitTextToSize(`Project: ${projectName}`, contentWidth)) {
+      checkPageBreak(6);
+      doc.text(line, margins.left, yPos);
+      yPos += 6;
+    }
   }
 
   if (taskType) {
@@ -220,24 +223,23 @@ export const exportUtils = {
 
   async toCsv(rows: CsvRow[], headers?: string[]): Promise<Blob> {
     const allHeaders = headers || Array.from(new Set(rows.flatMap(row => Object.keys(row))));
-    
+    const escapeCell = (value: string | number): string => {
+      let text = String(value);
+      // Prefix formula-like text before CSV escaping, so the prefix is inside
+      // the cell even when the original value also contains a comma or quote.
+      const literalText = typeof value === 'string' && /^[=+\-@\t\r]/.test(text);
+      if (literalText) text = `\t${text}`;
+      if (literalText || /[,"\r\n]/.test(text)) {
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+      return text;
+    };
+
     const csvLines = [
-      allHeaders.join(','),
-      ...rows.map(row => 
-        allHeaders.map(header => {
-          const value = row[header] ?? '';
-          let stringValue = String(value);
-          if (stringValue.includes(',') || stringValue.includes('"') || stringValue.includes('\n')) {
-            stringValue = `"${stringValue.replace(/"/g, '""')}"`;
-          }
-          if (/^[=+\-@\t\r]/.test(stringValue)) {
-            stringValue = `\t${stringValue}`;
-          }
-          return stringValue;
-        }).join(',')
-      )
+      allHeaders.map(escapeCell).join(','),
+      ...rows.map(row => allHeaders.map(header => escapeCell(row[header] ?? '')).join(','))
     ];
-    
+
     return new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8' });
   },
 
@@ -266,19 +268,26 @@ export const exportUtils = {
   },
 
   async downloadFile(blob: Blob, filename: string): Promise<void> {
+    const url = URL.createObjectURL(blob);
+    let anchor: HTMLAnchorElement | undefined;
+    let handedOff = false;
     try {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank');
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      handedOff = true;
+    } catch (error) {
+      // No noopener feature is requested here: null means the fallback was refused.
+      if (!window.open(url, '_blank')) throw error;
+      handedOff = true;
+    } finally {
+      anchor?.remove();
+      // A handoff is not proof of a completed download. Give the browser time
+      // to consume the object URL, but release it immediately on known failure.
+      if (handedOff) setTimeout(() => URL.revokeObjectURL(url), 1000);
+      else URL.revokeObjectURL(url);
     }
   },
 

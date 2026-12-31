@@ -33,9 +33,9 @@ interface SidebarProps {
   saving?: boolean;
   saveFailed?: boolean;
   memoryEntries: MemoryEntry[];
-  onAddMemoryEntry: (entry: Omit<MemoryEntry, 'id' | 'created_at' | 'updated_at'>) => void;
+  onAddMemoryEntry: (entry: Omit<MemoryEntry, 'id' | 'created_at' | 'updated_at'>) => Promise<boolean>;
   onDeleteMemoryEntry: (id: number) => void;
-  onUpdateMemoryEntry: (id: number, updates: Partial<MemoryEntry>) => void;
+  onUpdateMemoryEntry: (id: number, updates: Partial<MemoryEntry>) => Promise<boolean>;
   onSync: () => Promise<boolean>;
   onExportProject: (project: Project) => Promise<string>;
   onImportProject: (data: string) => Promise<boolean>;

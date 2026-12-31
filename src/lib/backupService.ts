@@ -37,26 +37,45 @@ function computeChecksum(data: string): string {
   return Math.abs(hash).toString(36);
 }
 
-function loadBackupIndex(): BackupMeta[] {
+function isBackupMeta(value: unknown): value is BackupMeta {
+  if (!value || typeof value !== 'object') return false;
+  const meta = value as Partial<BackupMeta>;
+  const count = (n: unknown): n is number =>
+    typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+  return meta.version === BACKUP_VERSION
+    && typeof meta.timestamp === 'string' && Number.isFinite(Date.parse(meta.timestamp))
+    && typeof meta.checksum === 'string'
+    && count(meta.projectsCount) && count(meta.memoryCount);
+}
+
+function loadBackupIndex(strict = false): BackupMeta[] {
   if (typeof localStorage === 'undefined') return [];
   try {
     const saved = localStorage.getItem(STORAGE_KEYS.backupIndex);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed;
+    if (saved !== null) {
+      const parsed: unknown = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.every(isBackupMeta)) {
+        // Retention deletes payloads by timestamp. A duplicate index key
+        // could otherwise evict the payload of a backup that is still listed.
+        if (new Set(parsed.map(meta => meta.timestamp)).size === parsed.length) return parsed;
+      }
+      throw new Error('Invalid backup index');
     }
-  } catch {
+  } catch (err) {
+    if (strict) throw err;
     if (import.meta.env.DEV) console.warn('[backupService] Failed to load backup index');
   }
   return [];
 }
 
-function saveBackupIndex(index: BackupMeta[]): void {
-  if (typeof localStorage === 'undefined') return;
+function saveBackupIndex(index: readonly unknown[]): boolean {
+  if (typeof localStorage === 'undefined') return false;
   try {
     localStorage.setItem(STORAGE_KEYS.backupIndex, JSON.stringify(index));
+    return true;
   } catch {
     if (import.meta.env.DEV) console.warn('[backupService] Failed to save backup index');
+    return false;
   }
 }
 
@@ -64,7 +83,16 @@ function loadBackupData(timestamp: string): BackupData | null {
   if (typeof localStorage === 'undefined') return null;
   try {
     const saved = localStorage.getItem(`${STORAGE_KEYS.backupPrefix}${timestamp}`);
-    if (saved) return JSON.parse(saved);
+    if (saved !== null) {
+      const data: unknown = JSON.parse(saved);
+      if (!data || typeof data !== 'object') return null;
+      const record = data as Partial<BackupData>;
+      if (!isBackupMeta(record.meta) || record.meta.timestamp !== timestamp
+          || !Array.isArray(record.projects) || !Array.isArray(record.memoryEntries)
+          || record.projects.length !== record.meta.projectsCount
+          || record.memoryEntries.length !== record.meta.memoryCount) return null;
+      return { meta: record.meta, projects: record.projects, memoryEntries: record.memoryEntries };
+    }
   } catch {
     if (import.meta.env.DEV) console.warn('[backupService] Failed to load backup data');
   }
@@ -97,17 +125,26 @@ function deleteBackupData(timestamp: string): void {
 }
 
 let autoBackupTimer: ReturnType<typeof setInterval> | null = null;
-let lastKnownProjects: Project[] = [];
-let lastKnownMemory: MemoryEntry[] = [];
+let lastKnownSnapshot = JSON.stringify({ projects: [], memoryEntries: [] });
 
 export const BackupService = {
   createBackup(projects: Project[], memoryEntries: MemoryEntry[]): BackupMeta | null {
+    let index: BackupMeta[];
+    try {
+      index = loadBackupIndex(true);
+    } catch {
+      return null;
+    }
+    // Reserve an unused key even for two backups in the same millisecond.
+    const timestamps = new Set(index.map(item => item.timestamp));
+    let time = Date.now();
+    while (timestamps.has(new Date(time).toISOString())) time++;
     const dataStr = JSON.stringify({ projects, memoryEntries });
     const checksum = computeChecksum(dataStr);
 
     const meta: BackupMeta = {
       version: BACKUP_VERSION,
-      timestamp: new Date().toISOString(),
+      timestamp: new Date(time).toISOString(),
       checksum,
       projectsCount: projects.length,
       memoryCount: memoryEntries.length,
@@ -117,16 +154,14 @@ export const BackupService = {
 
     if (!saveBackupData(backupData)) return null;
 
-    const index = loadBackupIndex();
     index.unshift(meta);
-    if (index.length > MAX_BACKUPS) {
-      const removed = index.splice(MAX_BACKUPS);
-      for (const old of removed) {
-        deleteBackupData(old.timestamp);
-      }
+    const removed = index.splice(MAX_BACKUPS);
+    if (!saveBackupIndex(index)) {
+      deleteBackupData(meta.timestamp);
+      return null;
     }
-    saveBackupIndex(index);
-
+    // Only evict old data after the replacement index commits.
+    for (const old of removed) deleteBackupData(old.timestamp);
     return meta;
   },
 
@@ -159,9 +194,22 @@ export const BackupService = {
   },
 
   deleteBackup(timestamp: string): void {
-    deleteBackupData(timestamp);
-    const index = loadBackupIndex().filter(m => m.timestamp !== timestamp);
-    saveBackupIndex(index);
+    try {
+      // Old migrated indexes can contain just a timestamp. Explicit deletion
+      // needs the storage keys, not the full metadata required for restore/rotation.
+      // Never remove the index itself through the shared backup prefix.
+      if (STORAGE_KEYS.backupPrefix + timestamp === STORAGE_KEYS.backupIndex) return;
+      const saved = localStorage.getItem(STORAGE_KEYS.backupIndex);
+      const rows: unknown = saved === null ? [] : JSON.parse(saved);
+      if (!Array.isArray(rows)) return;
+      const hasKey = (row: unknown): row is { timestamp: string } =>
+        typeof row === 'object' && row !== null && 'timestamp' in row && typeof row.timestamp === 'string';
+      if (!rows.every(hasKey)) return;
+      const retained = rows.filter(row => row.timestamp !== timestamp);
+      if (retained.length === rows.length || saveBackupIndex(retained)) deleteBackupData(timestamp);
+    } catch {
+      // Do not delete data that is still referenced by an unreadable index.
+    }
   },
 
   hasConflicts(incoming: BackupMeta): { hasConflict: boolean; newerBackup?: BackupMeta } {
@@ -204,13 +252,10 @@ export const BackupService = {
     autoBackupTimer = setInterval(() => {
       try {
         const { projects, memoryEntries } = getData();
-        const changed =
-          JSON.stringify(projects) !== JSON.stringify(lastKnownProjects) ||
-          JSON.stringify(memoryEntries) !== JSON.stringify(lastKnownMemory);
-        if (changed) {
-          this.createBackup(projects, memoryEntries);
-          lastKnownProjects = projects;
-          lastKnownMemory = memoryEntries;
+        // Hold the committed value, not a reference to mutable caller state.
+        const snapshot = JSON.stringify({ projects, memoryEntries });
+        if (snapshot !== lastKnownSnapshot && this.createBackup(projects, memoryEntries)) {
+          lastKnownSnapshot = snapshot;
         }
       } catch {
         if (import.meta.env.DEV) console.warn('[backupService] Auto-backup failed');

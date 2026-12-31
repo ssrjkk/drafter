@@ -88,5 +88,19 @@ test('portable backup restores visible history and memory in a clean browser pro
     await expect(restored.getByRole('button', { name: /clear all/i })).toBeVisible();
     await restored.getByRole('searchbox', { name: /search/i }).fill('Restored result marker');
     await expect(restored.getByText('Original requirement', { exact: true }).filter({ visible: true })).toBeVisible();
+    await restored.getByRole('button', { name: /Original requirement/ }).click();
+    await restored.getByRole('button', { name: 'Load Session', exact: true }).click();
+    await restored.getByRole('button', { name: 'Export options' }).click();
+    const [report] = await Promise.all([
+      restored.waitForEvent('download'),
+      restored.getByRole('button', { name: /JSON Raw data/ }).click(),
+    ]);
+    const reportData = await report.createReadStream();
+    expect(reportData).not.toBeNull();
+    const reportChunks: Buffer[] = [];
+    for await (const chunk of reportData!) reportChunks.push(Buffer.from(chunk));
+    const exported = JSON.parse(Buffer.concat(reportChunks).toString('utf8'));
+    expect(exported.project).toBe('Verified portable project');
+    expect(exported.output).toBe('Restored result marker');
   } finally { await clean.close(); }
 });

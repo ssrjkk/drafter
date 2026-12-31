@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DatabaseService } from '../lib/database';
 import initSqlJs from 'sql.js';
+import { parseProjectBackup } from '../lib/projectBackup';
 import type { Database } from 'sql.js';
 
 describe('DatabaseService', () => {
@@ -73,6 +74,37 @@ describe('DatabaseService', () => {
 
   afterEach(() => {
     db.close();
+  });
+
+
+  it('restores and displays portable history by UTC chronology across valid timestamps', async () => {
+    const newer = { ref: 1, task_type: 'test_cases', context: '', output: 'newer', created_at: '2025-11-01T09:30:00-05:00' };
+    const native = { ...newer, ref: 2, output: 'native', created_at: '2025-11-01 13:00:00' };
+    const older = { ...newer, ref: 3, output: 'older', created_at: '2025-11-01T09:55:00+03:00' };
+    const snapshot = parseProjectBackup(JSON.stringify({
+      format: 'drafter-project', version: 1, project: { name: 'Timeline' }, memoryEntries: [],
+      tasks: [newer, native, older],
+    }));
+    const id = await service.importProjectSnapshot(snapshot.project, snapshot.entries, snapshot.tasks);
+    expect(id).toBeGreaterThan(0);
+    expect(service.getTasks(id).map(task => task.output)).toEqual(['newer', 'native', 'older']);
+    expect(service.getRecentSessions(id, 2).map(task => task.output)).toEqual(['newer', 'native']);
+  });
+
+
+  it('orders equal instants and previously stored offset dates without changing existing history', async () => {
+    const newest = { ref: 1, task_type: 'test_cases', context: '', output: 'first', created_at: '2025-11-01T13:30:00Z' };
+    const sameInstant = { ...newest, ref: 2, output: 'second', created_at: '2025-11-01T08:30:00-05:00' };
+    const snapshot = parseProjectBackup(JSON.stringify({
+      format: 'drafter-project', version: 1, project: { name: 'Timeline' }, memoryEntries: [],
+      tasks: [newest, sameInstant],
+    }));
+    const id = await service.importProjectSnapshot(snapshot.project, snapshot.entries, snapshot.tasks);
+    db.run("INSERT INTO tasks (project_id, task_type, context, output, created_at) VALUES (?, ?, ?, ?, ?)",
+      [id, 'test_cases', '', 'existing old record', '2025-11-01T23:00:00+12:00']);
+    expect(service.getTasks(id).map(task => task.output)).toEqual(['first', 'second', 'existing old record']);
+    expect(service.getRecentSessions(id).map(task => task.output)).toEqual(['first', 'second', 'existing old record']);
+    expect(service.getTasks(id)[2]?.created_at).toBe('2025-11-01T23:00:00+12:00');
   });
 
   describe('execTransaction', () => {
@@ -204,4 +236,27 @@ describe('DatabaseService', () => {
     expect(db.exec("SELECT count(*) FROM screenshots")[0]?.values).toEqual([[0]]);
   });
 
+});
+
+describe('strict backup reads', () => {
+  it('distinguishes a failed snapshot read from an actually empty database', async () => {
+    const SQL = await initSqlJs();
+    const db = new SQL.Database();
+    try {
+      db.run('CREATE TABLE projects (id INTEGER, name TEXT, updated_at TEXT)');
+      const strict = new DatabaseService(db, () => {}, true);
+      expect(strict.getProjects()).toEqual([]);
+      db.run("INSERT INTO projects VALUES (1, 'Saved project', '2026-01-01')");
+      expect(strict.getProjects()).toHaveLength(1);
+      // A damaged/partial database must not overwrite a good backup with empty arrays.
+      expect(() => strict.getMemoryEntries(1)).toThrow(/no such table/i);
+      expect(() => strict.getTasks(1)).toThrow(/no such table/i);
+      db.run('DROP TABLE projects');
+      expect(() => strict.getProject(1)).toThrow(/no such table/i);
+      // Non-backup read paths retain their historical graceful fallback.
+      expect(new DatabaseService(db, () => {}).getProjects()).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
 });

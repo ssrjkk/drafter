@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { exportUtils, type MarkdownOptions, type JsonExportOptions, type CsvRow } from '../lib/export';
 
 describe('exportUtils', () => {
@@ -138,6 +138,16 @@ describe('exportUtils', () => {
       expect(text).toContain('"say ""hi"""');
     });
 
+    it('quotes headers and carriage returns without splitting records', async () => {
+      const blob = await exportUtils.toCsv([{ 'first,last': 'Alpha\rBeta', 'say "hi"': 2 }]);
+      expect(await blob.text()).toBe('"first,last","say ""hi"""\n"Alpha\rBeta",2');
+    });
+
+    it('keeps literal text prefixes inside quoted cells and preserves numeric negatives', async () => {
+      const blob = await exportUtils.toCsv([{ text: '+note, next', count: -2 }]);
+      expect(await blob.text()).toBe('text,count\n"\t+note, next",-2');
+    });
+
     it('handles empty values', async () => {
       const rows: CsvRow[] = [{ a: 1, b: undefined }];
       const blob = await exportUtils.toCsv(rows);
@@ -183,6 +193,82 @@ describe('exportUtils', () => {
     });
   });
 
+
+  describe('downloadFile()', () => {
+    const filename = 'fixture-backup.json';
+    const href = 'blob:fixture/backup';
+    const createUrl = vi.fn(() => href);
+    const revokeUrl = vi.fn();
+
+    beforeEach(() => {
+      createUrl.mockClear();
+      revokeUrl.mockClear();
+      vi.stubGlobal('URL', { createObjectURL: createUrl, revokeObjectURL: revokeUrl });
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      document.querySelectorAll('a[download="fixture-backup.json"]').forEach(anchor => anchor.remove());
+      vi.clearAllTimers();
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
+
+    it('removes the download anchor and gives a successful handoff time before revoking the URL', async () => {
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+        expect(this.download).toBe(filename);
+        expect(this.getAttribute('href')).toBe(href);
+        expect(this.isConnected).toBe(true);
+      });
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      await exportUtils.downloadFile(new Blob(['backup']), filename);
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(open).not.toHaveBeenCalled();
+      expect(document.querySelector('a[download="fixture-backup.json"]')).toBeNull();
+      expect(createUrl).toHaveBeenCalledTimes(1);
+      expect(revokeUrl).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(999);
+      expect(revokeUrl).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(revokeUrl).toHaveBeenCalledExactlyOnceWith(href);
+    });
+
+    it('reuses the original URL and cleans the anchor when fallback opens successfully', async () => {
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => { throw new Error('download unavailable'); });
+      const open = vi.spyOn(window, 'open').mockReturnValue({} as Window);
+      await exportUtils.downloadFile(new Blob(['backup']), filename);
+      expect(open).toHaveBeenCalledExactlyOnceWith(href, '_blank');
+      expect(document.querySelector('a[download="fixture-backup.json"]')).toBeNull();
+      expect(createUrl).toHaveBeenCalledTimes(1);
+      expect(revokeUrl).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1000);
+      expect(revokeUrl).toHaveBeenCalledExactlyOnceWith(href);
+    });
+
+    it('rejects and cleans up when the fallback popup is blocked', async () => {
+      const failure = new Error('download unavailable');
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => { throw failure; });
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      await expect(exportUtils.downloadFile(new Blob(['backup']), filename)).rejects.toThrow(failure.message);
+      expect(open).toHaveBeenCalledExactlyOnceWith(href, '_blank');
+      expect(document.querySelector('a[download="fixture-backup.json"]')).toBeNull();
+      expect(createUrl).toHaveBeenCalledTimes(1);
+      expect(revokeUrl).toHaveBeenCalledExactlyOnceWith(href);
+      vi.advanceTimersByTime(1000);
+      expect(revokeUrl).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects and releases the URL even when the fallback itself throws', async () => {
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => { throw new Error('download unavailable'); });
+      vi.spyOn(window, 'open').mockImplementation(() => { throw new Error('open unavailable'); });
+      await expect(exportUtils.downloadFile(new Blob(['backup']), filename)).rejects.toThrow('open unavailable');
+      expect(document.querySelector('a[download="fixture-backup.json"]')).toBeNull();
+      expect(createUrl).toHaveBeenCalledTimes(1);
+      expect(revokeUrl).toHaveBeenCalledExactlyOnceWith(href);
+    });
+  });
+
   describe('generateFilename()', () => {
     it('generates filename with date', () => {
       const name = exportUtils.generateFilename('md');
@@ -201,6 +287,15 @@ describe('exportUtils', () => {
   });
 
   describe('toPdf()', () => {
+    it('wraps a long project name without dropping its characters', async () => {
+      const projectName = 'W'.repeat(100);
+      const pdf = await exportUtils.toPdf({ output: 'Result', projectName });
+      const text = await pdf.text();
+      const lines = [...text.matchAll(/\((?:Project: )?(W+)\) Tj/g)].map(match => match[1]);
+      expect(lines.length).toBeGreaterThan(1);
+      expect(lines.join('')).toBe(projectName);
+    });
+
     it('produces PDF blob', async () => {
       const blob = await exportUtils.toPdf(baseOptions);
       expect(blob).toBeInstanceOf(Blob);

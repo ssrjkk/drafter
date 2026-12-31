@@ -2,6 +2,7 @@
 import { useState, useMemo, useId, memo } from 'react';
 import type { Session } from '../../domain/entities/Session';
 import { getLocale, t } from '../../lib/i18n';
+import { parseTaskTimestamp } from '../../lib/taskTimestamp';
 import { taskDisplayName } from '../selectors/taskLibraryCopy';
 
 interface SessionHistoryProps {
@@ -15,7 +16,7 @@ function truncate(text: string, length: number): string {
 }
 
 function formatTime(value: string): string {
-  const date = new Date(value);
+  const date = new Date(parseTaskTimestamp(value));
   if (!Number.isFinite(date.getTime())) return value;
   const minutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60_000));
   if (minutes === 0) return t('history.justNow');

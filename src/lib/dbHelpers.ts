@@ -14,7 +14,7 @@ export function rowToObject(columns: string[], values: unknown[]): Record<string
   return obj;
 }
 
-export function queryAll<T>(db: Database, sql: string, params?: (string | number | null)[]): T[] {
+export function queryAll<T>(db: Database, sql: string, params?: (string | number | null)[], strict = false): T[] {
   let stmt: ReturnType<Database['prepare']> | null = null;
   try {
     // prepare() was outside the try, so a malformed statement threw instead of
@@ -30,6 +30,7 @@ export function queryAll<T>(db: Database, sql: string, params?: (string | number
     }
     return results;
   } catch (err) {
+    if (strict) throw err;
     if (import.meta.env.DEV) {
       console.warn('[dbHelpers] queryAll failed:', sql, err);
     } else {
@@ -41,7 +42,7 @@ export function queryAll<T>(db: Database, sql: string, params?: (string | number
   }
 }
 
-export function queryOne<T>(db: Database, sql: string, params?: (string | number | null)[]): T | undefined {
+export function queryOne<T>(db: Database, sql: string, params?: (string | number | null)[], strict = false): T | undefined {
   let stmt: ReturnType<Database['prepare']> | null = null;
   try {
     stmt = db.prepare(sql);
@@ -51,6 +52,7 @@ export function queryOne<T>(db: Database, sql: string, params?: (string | number
     const vals = stmt.get();
     return rowToObject(cols, vals) as T;
   } catch (err) {
+    if (strict) throw err;
     if (import.meta.env.DEV) {
       console.warn('[dbHelpers] queryOne failed:', sql, err);
     } else {

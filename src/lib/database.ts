@@ -17,7 +17,7 @@ export class DatabaseService {
   private lastError: string | null = null;
   private isInitialized = false;
 
-  constructor(private db: Database, private saveDb: () => void | Promise<void>) {}
+  constructor(private db: Database, private saveDb: () => void | Promise<void>, private strictReads = false) {}
 
   getLastError(): string | null {
     return this.lastError;
@@ -56,11 +56,11 @@ export class DatabaseService {
   }
 
   private queryAll<T>(sql: string, params?: (string | number | null)[]): T[] {
-    return queryAll<T>(this.db, sql, params);
+    return queryAll<T>(this.db, sql, params, this.strictReads);
   }
 
   private queryOne<T>(sql: string, params?: (string | number | null)[]): T | undefined {
-    return queryOne<T>(this.db, sql, params);
+    return queryOne<T>(this.db, sql, params, this.strictReads);
   }
 
   private insertAndReturnId(sql: string, params?: (string | number | null)[]): number {
@@ -167,8 +167,8 @@ export class DatabaseService {
 
   getTasks(projectId: number, limit?: number): Task[] {
     const sql = limit 
-      ? "SELECT * FROM tasks WHERE project_id = ? ORDER BY created_at DESC, id DESC LIMIT ?"
-      : "SELECT * FROM tasks WHERE project_id = ? ORDER BY created_at DESC, id DESC";
+      ? "SELECT * FROM tasks WHERE project_id = ? ORDER BY julianday(created_at) DESC, CASE WHEN julianday(created_at) IS NULL THEN created_at END DESC, id DESC LIMIT ?"
+      : "SELECT * FROM tasks WHERE project_id = ? ORDER BY julianday(created_at) DESC, CASE WHEN julianday(created_at) IS NULL THEN created_at END DESC, id DESC";
     return this.queryAll<Task>(sql, limit ? [projectId, limit] : [projectId]);
   }
 
@@ -223,7 +223,7 @@ export class DatabaseService {
     // DISTINCT included created_at, so this was just "the last N tasks" with
     // duplicates and no deduplication at all.
     return this.queryAll(
-      "SELECT task_type, context, output, created_at FROM tasks WHERE project_id = ? ORDER BY created_at DESC, id DESC LIMIT ?",
+      "SELECT task_type, context, output, created_at FROM tasks WHERE project_id = ? ORDER BY julianday(created_at) DESC, CASE WHEN julianday(created_at) IS NULL THEN created_at END DESC, id DESC LIMIT ?",
       [projectId, limit]
     );
   }
