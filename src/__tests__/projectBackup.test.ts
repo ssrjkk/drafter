@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseProjectBackup, serializeProjectBackup } from '../lib/projectBackup';
+import { parseTaskTimestamp } from '../lib/taskTimestamp';
 
 const envelope = (overrides: Record<string, unknown> = {}) => JSON.stringify({
   format: 'drafter-project', version: 1, project: { name: 'Delivery' }, memoryEntries: [],
@@ -27,6 +28,25 @@ describe('versioned portable backups', () => {
     expect(decoded.tasks[0]).toEqual({ ...task, ref: 1 });
     expect(decoded.memoryEntries[0]).toEqual({ category: 'custom', key: 'scope', value: 'city', confidence: 0.7, task_ref: 1 });
     expect(parseProjectBackup(output).tasks[0]?.output).toBe('Результат');
+  });
+
+
+  it('keeps native UTC dates and normalizes offset dates while rejecting unreadable dates', () => {
+    for (const [created_at, expected] of [
+      ['2025-11-01 10:00:00', '2025-11-01 10:00:00'],
+      ['2025-11-01 10:00:00.123', '2025-11-01 10:00:00.123'],
+      ['2025-11-01T10:00:00', '2025-11-01T10:00:00.000Z'],
+      ['2025-11-01T10:00:00.123', '2025-11-01T10:00:00.123Z'],
+      ['2025-11-01T10:00:00.123456', '2025-11-01T10:00:00.123Z'],
+      ['2025-11-01T10:00', '2025-11-01T10:00:00.000Z'],
+      ['2025-11-01T12:30:45.456+02:00', '2025-11-01T10:30:45.456Z'],
+      ['2025-11-01T08:00:00-02:00', '2025-11-01T10:00:00.000Z'],
+    ]) {
+      expect(parseProjectBackup(envelope({ tasks: [{ ...task, created_at }] })).tasks[0]?.created_at).toBe(expected);
+    }
+    expect(parseTaskTimestamp('2025-11-01 10:00:00')).toBe(Date.parse('2025-11-01T10:00:00Z'));
+    expect(parseTaskTimestamp('2025-11-01T10:00:00.123')).toBe(Date.parse('2025-11-01T10:00:00.123Z'));
+    expect(() => parseProjectBackup(envelope({ tasks: [{ ...task, created_at: 'not-a-date' }] }))).toThrow('history');
   });
 
   it('retains compatibility with unversioned project copies', () => {
