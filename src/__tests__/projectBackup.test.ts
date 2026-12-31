@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseProjectBackup, serializeProjectBackup } from '../lib/projectBackup';
-import { parseTaskTimestamp } from '../lib/taskTimestamp';
+import { isSqliteUtcTimestamp, parseTaskTimestamp } from '../lib/taskTimestamp';
 
 const envelope = (overrides: Record<string, unknown> = {}) => JSON.stringify({
   format: 'drafter-project', version: 1, project: { name: 'Delivery' }, memoryEntries: [],
@@ -44,6 +44,14 @@ describe('versioned portable backups', () => {
     ]) {
       expect(parseProjectBackup(envelope({ tasks: [{ ...task, created_at }] })).tasks[0]?.created_at).toBe(expected);
     }
+    expect(isSqliteUtcTimestamp('2025-11-01 10:00:00.1')).toBe(true);
+    expect(isSqliteUtcTimestamp('2025-11-01 10:00:00.123')).toBe(true);
+    expect(isSqliteUtcTimestamp('2025-11-01 10:00:00.123456')).toBe(false);
+    expect(isSqliteUtcTimestamp('2025-11-01T10:00:00')).toBe(false);
+    expect(isSqliteUtcTimestamp('2025-11-01 10:00')).toBe(false);
+    expect(isSqliteUtcTimestamp('2025-11-01 10:00:00.12oops')).toBe(false);
+    expect(parseTaskTimestamp('2025-11-01 10:00:00.12oops')).toBeNaN();
+    expect(parseTaskTimestamp('2025-11-01T10:00:00.')).toBeNaN();
     expect(parseTaskTimestamp('2025-11-01 10:00:00')).toBe(Date.parse('2025-11-01T10:00:00Z'));
     expect(parseTaskTimestamp('2025-11-01T10:00:00.123')).toBe(Date.parse('2025-11-01T10:00:00.123Z'));
     expect(() => parseProjectBackup(envelope({ tasks: [{ ...task, created_at: 'not-a-date' }] }))).toThrow('history');

@@ -2,7 +2,7 @@ import { SECURITY_CONFIG } from '../config/security';
 import type { Project, Task, MemoryEntry, MemoryCategory } from '../types';
 import { isMemoryCategory } from './memory';
 import { ProjectSchema } from './validation';
-import { parseTaskTimestamp } from './taskTimestamp';
+import { isSqliteUtcTimestamp, parseTaskTimestamp } from './taskTimestamp';
 
 export const PROJECT_BACKUP_FORMAT = 'drafter-project';
 export const PROJECT_BACKUP_VERSION = 1;
@@ -71,7 +71,7 @@ export function parseProjectBackup(data: string): ProjectBackup {
     const task = object(raw);
     const ref = task?.ref;
     const date = task?.created_at;
-    const sqliteUtc = typeof date === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,3})?$/.test(date);
+    const sqliteUtc = typeof date === 'string' && isSqliteUtcTimestamp(date);
     const instant = typeof date === 'string' && date.length <= 40
       ? parseTaskTimestamp(date) : NaN;
     if (typeof ref !== 'number' || !Number.isSafeInteger(ref) || ref < 1 || refs.has(ref)
