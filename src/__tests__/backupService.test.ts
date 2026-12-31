@@ -20,6 +20,36 @@ describe('BackupService', () => {
     Object.defineProperty(globalThis, 'localStorage', { value: ls, writable: true });
   });
 
+  it('removes a migrated timestamp without rewriting unrelated metadata or deleting the index key', async () => {
+    const { BackupService } = await import('../lib/backupService');
+    const { STORAGE_KEYS: keys } = await import('../lib/constants');
+    const retained = { timestamp: 'keep', label: 'legacy information' };
+    ls.setItem(keys.backupIndex, JSON.stringify([{ timestamp: 'old' }, retained]));
+    ls.setItem(keys.backupPrefix + 'old', 'remove');
+    ls.setItem(keys.backupPrefix + 'keep', 'preserve');
+    BackupService.deleteBackup('index');
+    expect(JSON.parse(ls.getItem(keys.backupIndex)!)).toHaveLength(2);
+    BackupService.deleteBackup('old');
+    expect(ls.getItem(keys.backupPrefix + 'old')).toBeNull();
+    expect(ls.getItem(keys.backupPrefix + 'keep')).toBe('preserve');
+    expect(JSON.parse(ls.getItem(keys.backupIndex)!)).toEqual([retained]);
+  });
+
+  it('keeps the payload when the index cannot be decoded or committed', async () => {
+    const { BackupService } = await import('../lib/backupService');
+    const { STORAGE_KEYS: keys } = await import('../lib/constants');
+    ls.setItem(keys.backupPrefix + 'old', 'preserve');
+    for (const invalid of ['{', '[null]']) {
+      ls.setItem(keys.backupIndex, invalid);
+      BackupService.deleteBackup('old');
+      expect(ls.getItem(keys.backupPrefix + 'old')).toBe('preserve');
+    }
+    ls.setItem(keys.backupIndex, '[{"timestamp":"old"}]');
+    ls.setItem.mockImplementationOnce(() => { throw new Error('quota'); });
+    BackupService.deleteBackup('old');
+    expect(ls.getItem(keys.backupPrefix + 'old')).toBe('preserve');
+  });
+
   it('creates and lists backups', async () => {
     const { BackupService } = await import('../lib/backupService');
     const projects = [{ id: 1, name: 'P1', created_at: '2025-01-01', updated_at: '2025-01-01' }];

@@ -68,7 +68,7 @@ function loadBackupIndex(strict = false): BackupMeta[] {
   return [];
 }
 
-function saveBackupIndex(index: BackupMeta[]): boolean {
+function saveBackupIndex(index: readonly unknown[]): boolean {
   if (typeof localStorage === 'undefined') return false;
   try {
     localStorage.setItem(STORAGE_KEYS.backupIndex, JSON.stringify(index));
@@ -195,8 +195,18 @@ export const BackupService = {
 
   deleteBackup(timestamp: string): void {
     try {
-      const index = loadBackupIndex(true).filter(m => m.timestamp !== timestamp);
-      if (saveBackupIndex(index)) deleteBackupData(timestamp);
+      // Old migrated indexes can contain just a timestamp. Explicit deletion
+      // needs the storage keys, not the full metadata required for restore/rotation.
+      // Never remove the index itself through the shared backup prefix.
+      if (STORAGE_KEYS.backupPrefix + timestamp === STORAGE_KEYS.backupIndex) return;
+      const saved = localStorage.getItem(STORAGE_KEYS.backupIndex);
+      const rows: unknown = saved === null ? [] : JSON.parse(saved);
+      if (!Array.isArray(rows)) return;
+      const hasKey = (row: unknown): row is { timestamp: string } =>
+        typeof row === 'object' && row !== null && 'timestamp' in row && typeof row.timestamp === 'string';
+      if (!rows.every(hasKey)) return;
+      const retained = rows.filter(row => row.timestamp !== timestamp);
+      if (retained.length === rows.length || saveBackupIndex(retained)) deleteBackupData(timestamp);
     } catch {
       // Do not delete data that is still referenced by an unreadable index.
     }
