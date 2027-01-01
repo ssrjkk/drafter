@@ -51,6 +51,8 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     target: 'es2020',
+    // font-src 'self' requires even tiny font subsets to be emitted as files.
+    assetsInlineLimit: file => /\.woff2?$/i.test(file) ? false : undefined,
     minify: false,
     sourcemap: false,
     clean: true,
