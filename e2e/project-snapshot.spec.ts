@@ -104,3 +104,37 @@ test('portable backup restores visible history and memory in a clean browser pro
     expect(exported.output).toBe('Restored result marker');
   } finally { await clean.close(); }
 });
+
+test('keyboard edits preserve a multiline note in the downloaded backup', async ({ unlockedPage: page }) => {
+  const panel = page.getByRole('button', { name: /Project backup/ });
+  await panel.click();
+  const original = '  First step\n\n  Second step';
+  await page.getByRole('textbox', { name: 'Or paste a project backup' }).fill(JSON.stringify({
+    project: { name: 'Multiline notebook' },
+    memoryEntries: [{ category: 'custom', key: 'steps', value: original }],
+  }));
+  await page.getByRole('button', { name: 'Restore as a new project' }).click();
+  await page.getByRole('button', { name: 'Select project Multiline notebook' }).click();
+  await page.getByRole('button', { name: /Structured Memory/ }).click();
+  await page.getByRole('button', { name: /First step/ }).press('Enter');
+  const editor = page.getByRole('textbox', { name: 'Edit value for steps' });
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue(original);
+  await editor.press('Control+End');
+  await editor.press('Shift+Enter');
+  await editor.pressSequentially('Third step');
+  await editor.press('Enter');
+  await expect(editor).toHaveCount(0);
+  if (await panel.getAttribute('aria-expanded') !== 'true') await panel.click();
+  await page.getByRole('button', { name: 'Prepare backup' }).click();
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download JSON' }).click(),
+  ]);
+  const stream = await file.createReadStream();
+  expect(stream).not.toBeNull();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
+  const snapshot = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  expect(snapshot.memoryEntries[0].value).toBe(original + '\nThird step');
+});
