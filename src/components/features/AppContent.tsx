@@ -76,6 +76,7 @@ export const AppContent = memo(function AppContent({ db, toggleTheme }: AppConte
     projects,
     selectedProject,
     handleSaveMemory,
+    flushMemoryForSnapshot,
     handleCreateProject,
     handleLoadSession,
     handleClearHistory,
@@ -186,8 +187,14 @@ export const AppContent = memo(function AppContent({ db, toggleTheme }: AppConte
       onAddMemoryEntry={handleAddEntry}
       onDeleteMemoryEntry={handleDeleteEntry}
       onUpdateMemoryEntry={handleUpdateEntry}
-      onSync={handleSync}
-      onExportProject={handleExportProject}
+      onSync={async () => {
+        await flushMemoryForSnapshot();
+        return handleSync();
+      }}
+      onExportProject={async project => {
+        await flushMemoryForSnapshot(project.id);
+        return handleExportProject(project);
+      }}
       onImportProject={handleImportProject}
     />
   );

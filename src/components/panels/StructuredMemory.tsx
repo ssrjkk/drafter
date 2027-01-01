@@ -202,8 +202,8 @@ function MemoryEntryItemInner({
 
   const handleSave = async () => {
     if (!editActive.current || pendingEdit.current) return;
-    const value = editValue.trim();
-    if (!value) {
+    const value = editValue;
+    if (!value.trim()) {
       editActive.current = false;
       setIsEditing(false);
       return;
@@ -235,23 +235,35 @@ function MemoryEntryItemInner({
           <p className="text-xs text-indigo-600 dark:text-indigo-400">{entry.key}</p>
         )}
         {isEditing ? (
-          <Input
+          <textarea
+            rows={Math.min(5, editValue.split('\n').length)}
             value={editValue}
             disabled={savingEdit}
             onChange={e => setEditValue(e.target.value)}
             onBlur={() => void handleSave()}
-            onKeyDown={e => { if (e.key === 'Enter') void handleSave(); }}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void handleSave();
+              }
+            }}
             aria-label={t('memory.editValue', { key: entry.key })}
-            className="!px-2 !py-1 !bg-transparent !border-indigo-500/30"
+            className="workspace-field w-full resize-y rounded-md border border-indigo-500/30 bg-transparent px-2 py-1 text-sm"
             autoFocus
           />
         ) : (
           <p
-            className="text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:text-gray-900 dark:hover:text-white"
+            className="whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:text-gray-900 dark:hover:text-white"
             onClick={beginEditing}
             role="button"
             tabIndex={0}
-            onKeyDown={e => e.key === 'Enter' && beginEditing()}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                // Do not insert the activation key into the newly focused editor.
+                e.preventDefault();
+                beginEditing();
+              }
+            }}
           >
             {entry.value}
           </p>

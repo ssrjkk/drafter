@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { StructuredMemory } from '../../components/panels/StructuredMemory';
 import { useMemoryEntries } from '../../hooks/useMemoryEntries';
 import type { useDatabase } from '../../hooks/useDatabase';
+import { parseProjectBackup } from '../../lib/projectBackup';
 import { setLocale } from '../../lib/i18n';
 import { useAppStore } from '../../store/useAppStore';
 import type { MemoryEntry } from '../../types/memory';
@@ -157,6 +158,28 @@ describe('local project note drafts', () => {
     await waitFor(() => expect(screen.queryByLabelText('Edit value for note')).toBeNull());
     expect(db.updateMemoryEntry).toHaveBeenCalledTimes(2);
     expect(db.updateMemoryEntry).toHaveBeenLastCalledWith(original.id, { value: 'Edited local note' });
+  });
+
+  it('preserves line breaks when editing a note restored from a portable backup', async () => {
+    const db = fixtureDb();
+    db.updateMemoryEntry.mockResolvedValue(true);
+    const value = '  Check the title\n  Then check the body';
+    const backup = parseProjectBackup(JSON.stringify({
+      project: { name: 'Local notebook' },
+      memoryEntries: [{ category: 'custom', key: 'note', value }],
+    }));
+    render(<Harness projectId={1} db={db} entries={[{ ...original, ...backup.entries[0] }]} />);
+    openNotes();
+    fireEvent.click(screen.getByRole('button', { name: /Check the title/ }));
+    const editor = screen.getByLabelText('Edit value for note') as HTMLTextAreaElement;
+    expect(editor.value).toBe(value);
+    fireEvent.keyDown(editor, { key: 'Enter', shiftKey: true });
+    expect(db.updateMemoryEntry).not.toHaveBeenCalled();
+    const edited = editor.value + '\nKeep this last line';
+    fireEvent.change(editor, { target: { value: edited } });
+    fireEvent.keyDown(editor, { key: 'Enter' });
+    await waitFor(() => expect(screen.queryByLabelText('Edit value for note')).toBeNull());
+    expect(db.updateMemoryEntry).toHaveBeenCalledExactlyOnceWith(original.id, { value: edited });
   });
 
   it('hides stale rows belonging to a different selected project', () => {

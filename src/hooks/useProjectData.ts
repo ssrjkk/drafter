@@ -31,22 +31,39 @@ export function useProjectData(db: UseDatabaseReturn) {
   } = db;
 
   const [dirtyMemory, setDirtyMemory] = useState(false);
-  const drafts = useRef(new Map<number, { memory: string; timer: ReturnType<typeof setTimeout> | null }>());
+  const drafts = useRef(new Map<number, {
+    memory: string;
+    timer: ReturnType<typeof setTimeout> | null;
+    pending?: Promise<boolean>;
+  }>());
   const selectedProjectRef = useRef(selectedProject);
   selectedProjectRef.current = selectedProject;
 
-  const flushMemory = useCallback((id: number) => {
+  const flushMemory = useCallback((id: number, retry = false): Promise<boolean> => {
     const draft = drafts.current.get(id);
-    if (!draft || draft.timer === null) return;
-    clearTimeout(draft.timer);
+    if (!draft) return Promise.resolve(true);
+    if (draft.pending) return draft.pending;
+    if (draft.timer === null && !retry) return Promise.resolve(false);
+    if (draft.timer !== null) clearTimeout(draft.timer);
     draft.timer = null;
-    void updateProjectMemory(id, draft.memory).then(saved => {
+    const pending = updateProjectMemory(id, draft.memory).then(saved => {
       if (saved && drafts.current.get(id) === draft) {
         drafts.current.delete(id);
         setDirtyMemory(drafts.current.size > 0);
       }
-    });
+      return saved;
+    }).finally(() => { draft.pending = undefined; });
+    draft.pending = pending;
+    return pending;
   }, [updateProjectMemory]);
+
+  // A requested snapshot must not report success with an older saved note
+  // merely because the current editor is still waiting for its debounce.
+  const flushMemoryForSnapshot = useCallback(async (projectId?: number) => {
+    const ids = projectId === undefined ? projects.map(project => project.id) : [projectId];
+    const saved = await Promise.all(ids.map(id => flushMemory(id, true)));
+    if (!saved.every(Boolean)) throw new Error('Pending project notes could not be saved.');
+  }, [flushMemory, projects]);
 
   useEffect(() => {
     if (selectedProject) {
@@ -110,6 +127,7 @@ export function useProjectData(db: UseDatabaseReturn) {
     createProject,
     deleteProject,
     handleSaveMemory,
+    flushMemoryForSnapshot,
     handleCreateProject,
     handleLoadSession,
     handleClearHistory,

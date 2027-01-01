@@ -23,6 +23,7 @@ const strings = {
     storage: 'Could not save the project. Your existing projects were not changed.',
     read: 'Could not read this file. Choose it again or paste its text.',
     counts: (tasks: number, items: number) => `History: ${tasks} · Memory: ${items}`,
+    prepareFailed: 'Could not prepare the backup. Check that project notes are saved and try again.',
     errors: { format: 'This is not a Drafter project backup.', version: 'This backup version is not supported.',
       size: 'The project backup exceeds 32 MB.', project: 'The file contains invalid project details.',
       memory: 'The file contains invalid memory records.', history: 'The file contains invalid history records.' },
@@ -37,6 +38,7 @@ const strings = {
     storage: 'Не удалось сохранить проект. Существующие проекты не изменились.',
     read: 'Файл не прочитан. Выбери его снова или вставь текст.',
     counts: (tasks: number, items: number) => `История: ${tasks} · Память: ${items}`,
+    prepareFailed: 'Не удалось подготовить копию. Проверьте сохранение заметок проекта и попробуйте ещё раз.',
     errors: { format: 'Это не копия проекта Drafter.', version: 'Эта версия копии не поддерживается.',
       size: 'Копия проекта больше 32 МБ.', project: 'В файле неверные сведения о проекте.',
       memory: 'В файле неверные записи памяти.', history: 'В файле неверные записи истории.' },
@@ -51,6 +53,7 @@ const strings = {
     storage: 'Не вдалося зберегти проєкт. Наявні проєкти не змінено.',
     read: 'Файл не прочитано. Вибери його знову або встав текст.',
     counts: (tasks: number, items: number) => `Історія: ${tasks} · Пам’ять: ${items}`,
+    prepareFailed: 'Не вдалося підготувати копію. Перевірте збереження нотаток проєкту й спробуйте ще раз.',
     errors: { format: 'Це не копія проєкту Drafter.', version: 'Ця версія копії не підтримується.',
       size: 'Копія проєкту більша за 32 МБ.', project: 'У файлі некоректні дані про проєкт.',
       memory: 'У файлі некоректні записи пам’яті.', history: 'У файлі некоректні записи історії.' },
@@ -63,7 +66,7 @@ export const TeamFeatures = memo(function TeamFeatures({ currentProject, onExpor
   const [importData, setImportData] = useState('');
   const [pasteData, setPasteData] = useState('');
   const [preview, setPreview] = useState<{ name: string; tasks: number; entries: number } | null>(null);
-  const [error, setError] = useState<BackupErrorCode | 'storage' | 'read'>();
+  const [error, setError] = useState<BackupErrorCode | 'storage' | 'read' | 'prepareFailed'>();
   const [busy, setBusy] = useState(false);
   const { addToast } = useToast();
 
@@ -102,7 +105,7 @@ export const TeamFeatures = memo(function TeamFeatures({ currentProject, onExpor
     try {
       setExportData(await onExportForTeam(currentProject));
     } catch (cause) {
-      setError(cause instanceof ProjectBackupError ? cause.code : 'read');
+      setError(cause instanceof ProjectBackupError ? cause.code : 'prepareFailed');
     } finally { setBusy(false); }
   }
 
@@ -183,7 +186,7 @@ export const TeamFeatures = memo(function TeamFeatures({ currentProject, onExpor
           </button>
         </div>
         {error && <p className="text-red-700 dark:text-red-300" role="alert">
-          {error === 'storage' || error === 'read' ? labels[error] : labels.errors[error]}
+          {error === 'storage' || error === 'read' || error === 'prepareFailed' ? labels[error] : labels.errors[error]}
         </p>}
       </GlassCard>
     </Accordion>
