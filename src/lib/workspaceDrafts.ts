@@ -177,15 +177,38 @@ export function deleteProjectWorkspaces(project: number): boolean {
     if (draft.timer) clearTimeout(draft.timer);
     entries.delete(key);
   }
+  let cleaned = true;
+  const remove = (key: string) => {
+    try {
+      localStorage.removeItem(key);
+      if (localStorage.getItem(key) !== null) cleaned = false;
+    } catch { cleaned = false; }
+  };
+  // Both independent requirements modes and their project-only preference
+  // belong to this project, not to the standalone review or another project.
+  for (const key of [`drafter-review-v1:${project}`, `drafter-review-text-v1:${project}`, `drafter-review-mode:${project}`]) {
+    remove(key);
+  }
+  const storedPrefix = KEY_PREFIX + prefix;
+  const workingKeys: string[] = [];
   try {
-    const storedPrefix = KEY_PREFIX + prefix;
-    localStorage.removeItem(`drafter-review-v1:${project}`);
-    for (let i = localStorage.length - 1; i >= 0; i--) {
+    for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key?.startsWith(storedPrefix)) localStorage.removeItem(key);
+      if (key?.startsWith(storedPrefix)) workingKeys.push(key);
     }
-    return true;
-  } catch { return false; }
+  } catch { cleaned = false; }
+  // A failure removing one key must not skip the other known project data.
+  for (const key of workingKeys) remove(key);
+  try {
+    const recent = localStorage.getItem(RECENT_KEY);
+    // The global recent pointer is shared. Re-read before clearing so a newer
+    // observed selection in another project is retained.
+    if (recent?.startsWith(prefix) && localStorage.getItem(RECENT_KEY) === recent) {
+      localStorage.removeItem(RECENT_KEY);
+      if (localStorage.getItem(RECENT_KEY)?.startsWith(prefix)) cleaned = false;
+    }
+  } catch { cleaned = false; }
+  return cleaned;
 }
 
 export function subscribeToDraftStorage(listener: (key: string, status: DraftSaveStatus) => void): () => void {

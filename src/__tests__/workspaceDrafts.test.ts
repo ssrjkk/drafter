@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { assignStarterDraft, editWorkspace, findRecentWorkspace, flushWorkspaces, openWorkspace, rememberWorkspace, workspaceKey } from '../lib/workspaceDrafts';
+import { assignStarterDraft, deleteProjectWorkspaces, editWorkspace, findRecentWorkspace, flushWorkspaces, openWorkspace, rememberWorkspace, workspaceKey } from '../lib/workspaceDrafts';
 
 test('working copies and their original result inputs are scoped to both project and task', () => {
   const alpha = workspaceKey(101, 'test_cases')!;
@@ -74,4 +74,53 @@ test('assigns raw input only to an empty task and removes it only after a succes
   assignStarterDraft(503, 'bug_report');
   expect(openWorkspace(workspaceKey(503, 'bug_report')).copy.context).toBe('Ordinary description without special formatting');
   expect(openWorkspace(starter).copy.context).toBe('Second draft');
+});
+
+
+test('removes all project-scoped drafts without touching similarly named or standalone records', () => {
+  const project = 901;
+  const working = `drafter-working-copy-v1:${project}:test_plan`;
+  const keys = [working, `drafter-review-v1:${project}`, `drafter-review-text-v1:${project}`, `drafter-review-mode:${project}`];
+  const unrelated = ['drafter-working-copy-v1:9010:test_plan', 'drafter-review-v1:9010', 'drafter-review-text-v1:standalone', 'drafter-review-mode:9010', 'unrelated:901'];
+  for (const key of [...keys, ...unrelated]) localStorage.setItem(key, 'fixture');
+  localStorage.setItem('drafter-recent-workspace-v1', `${project}:test_plan`);
+  expect(deleteProjectWorkspaces(project)).toBe(true);
+  for (const key of keys) expect(localStorage.getItem(key)).toBeNull();
+  expect(localStorage.getItem('drafter-recent-workspace-v1')).toBeNull();
+  for (const key of unrelated) expect(localStorage.getItem(key)).toBe('fixture');
+});
+
+test('reports failed draft cleanup while still removing the other owned keys', () => {
+  const project = 902;
+  const id = `drafter-review-v1:${project}`;
+  const plain = `drafter-review-text-v1:${project}`;
+  const mode = `drafter-review-mode:${project}`;
+  const working = `drafter-working-copy-v1:${project}:test_plan`;
+  for (const key of [id, plain, mode, working]) localStorage.setItem(key, 'fixture');
+  localStorage.setItem('drafter-recent-workspace-v1', '903:test_plan');
+  const remove = localStorage.removeItem.bind(localStorage);
+  const spy = vi.spyOn(localStorage, 'removeItem').mockImplementation((key: string) => {
+    if (key === id) throw new DOMException('Synthetic storage error', 'SecurityError');
+    return remove(key);
+  });
+  try { expect(deleteProjectWorkspaces(project)).toBe(false); }
+  finally { spy.mockRestore(); }
+  expect(localStorage.getItem(id)).toBe('fixture');
+  for (const key of [plain, mode, working]) expect(localStorage.getItem(key)).toBeNull();
+  expect(localStorage.getItem('drafter-recent-workspace-v1')).toBe('903:test_plan');
+});
+
+
+test('does not erase a newer observed recent selection in another project', () => {
+  const recent = 'drafter-recent-workspace-v1';
+  localStorage.setItem(recent, '904:test_plan');
+  const read = localStorage.getItem.bind(localStorage);
+  const spy = vi.spyOn(localStorage, 'getItem').mockImplementation((key: string) => {
+    const value = read(key);
+    if (key === recent && value === '904:test_plan') localStorage.setItem(recent, '905:test_plan');
+    return value;
+  });
+  try { expect(deleteProjectWorkspaces(904)).toBe(true); }
+  finally { spy.mockRestore(); }
+  expect(localStorage.getItem(recent)).toBe('905:test_plan');
 });
