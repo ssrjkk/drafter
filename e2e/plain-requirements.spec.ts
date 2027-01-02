@@ -137,3 +137,45 @@ test('can copy and explicitly replace a damaged saved comparison without overwri
   await page.getByRole('tab', { name: 'Compare requirements', exact: true }).click();
   await expect(next).toHaveValue('Recovered text');
 });
+
+
+for (const trigger of ['reload button', 'storage event'] as const) {
+  test(`transient storage read failure during ${trigger} cannot authorize replacing a damaged draft`, async ({ unlockedPage: page }) => {
+    const key = 'drafter-review-text-v1:standalone';
+    const damaged = '{bad saved draft';
+    await page.evaluate(({ key, damaged }) => localStorage.setItem(key, damaged), { key, damaged });
+    await page.reload();
+    await page.getByRole('tab', { name: 'Compare requirements', exact: true }).click();
+    const warning = page.getByRole('alert').filter({ hasText: 'This draft could not be saved.' });
+    const next = page.getByRole('textbox', { name: 'New requirements', exact: true });
+    const replace = warning.getByRole('button', { name: 'Replace damaged draft' });
+    await expect(replace).toBeVisible();
+    await page.evaluate(({ key, trigger }) => {
+      const getItem = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (name) {
+        if (name === key) {
+          Storage.prototype.getItem = getItem;
+          document.body.dataset.r28ReadFailure = 'observed';
+          throw new DOMException('Synthetic read failure', 'SecurityError');
+        }
+        return getItem.call(this, name);
+      };
+      if (trigger === 'storage event') {
+        window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
+      }
+    }, { key, trigger });
+    if (trigger === 'reload button') await warning.getByRole('button', { name: 'Load saved draft' }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-r28-read-failure', 'observed');
+    await expect(replace).toBeVisible();
+    await next.fill('New unsaved input');
+    await expect(next).toHaveValue('New unsaved input');
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(damaged);
+    await expect(warning).toBeVisible();
+    await warning.getByRole('button', { name: 'Copy damaged saved data' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(damaged);
+    page.once('dialog', dialog => dialog.accept());
+    await replace.click();
+    await expect(warning).toHaveCount(0);
+    expect(JSON.parse((await page.evaluate(key => localStorage.getItem(key), key))!).next).toBe('New unsaved input');
+  });
+}

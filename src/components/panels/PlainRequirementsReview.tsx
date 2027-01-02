@@ -36,7 +36,8 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
   const [pasteRejected, setPasteRejected] = useState(false);
   const [showUnchanged, setShowUnchanged] = useState(false);
   const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null);
-  const savedRaw = useRef(initial.raw);
+  // Only a parsed, valid snapshot may authorize ordinary writes.
+  const savedRaw = useRef(initial.failed ? null : initial.raw);
   const hasUnsavedEdits = useRef(false);
   const copyVersion = useRef(0);
   const result = useMemo(() => diffPlainRequirements(draft), [draft]);
@@ -48,7 +49,8 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
       // Read the latest value rather than replaying possibly queued storage events.
       const restored = readDraft(storageKey);
       if (restored.failed) {
-        setCorruptRaw(restored.corrupt ? restored.raw : null);
+        // A transient read failure does not invalidate previously observed corruption.
+        if (restored.corrupt) setCorruptRaw(restored.raw);
         setSaveFailed(true);
         return;
       }
@@ -96,7 +98,8 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
   const reload = () => {
     const restored = readDraft(storageKey);
     if (restored.failed) {
-      setCorruptRaw(restored.corrupt ? restored.raw : null);
+      // Likewise, do not forget the damaged value if this reload could not read it.
+      if (restored.corrupt) setCorruptRaw(restored.raw);
       setSaveFailed(true);
       return;
     }
