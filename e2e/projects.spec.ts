@@ -28,3 +28,45 @@ test.describe('Project management', () => {
     await expect(page.getByRole('button', { name: 'AI API key is required', exact: true })).toBeVisible();
   });
 });
+
+
+test('deleting a synthetic project removes both review drafts and leaves another project intact', async ({ unlockedPage: page }) => {
+  const origin = new URL(page.url()).origin;
+  const external: string[] = [];
+  await page.context().route('**/*', route => {
+    if (new URL(route.request().url()).origin === origin) return route.continue();
+    external.push(route.request().url());
+    return route.abort();
+  });
+  const prepare = async (name: string, marker: string) => {
+    await createProject(page, name);
+    await page.getByRole('tab', { name: 'Compare requirements', exact: true }).click();
+    await page.getByRole('button', { name: 'By text', exact: true }).click();
+    await page.getByRole('textbox', { name: 'New requirements' }).fill(`${marker} plain text`);
+    await page.getByRole('button', { name: 'By ID', exact: true }).click();
+    await page.getByRole('textbox', { name: 'New requirements' }).fill(`R1: ${marker} ID text`);
+    return page.evaluate(marker => {
+      const key = Object.keys(localStorage).find(name => name.startsWith('drafter-review-text-v1:') && localStorage.getItem(name)?.includes(marker));
+      if (!key) throw new Error('Synthetic review fixture not saved');
+      return key.split(':')[1];
+    }, marker);
+  };
+  const doomed = await prepare('Disposable fixture', 'discard marker');
+  const retained = await prepare('Retained fixture', 'keep marker');
+  expect(doomed).not.toBe(retained);
+  await page.getByRole('button', { name: 'Delete project Disposable fixture', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Select project Disposable fixture', exact: true })).toHaveCount(0);
+  const snapshot = await page.evaluate(({ doomed, retained }) => {
+    const prefixes = ['drafter-review-v1:', 'drafter-review-text-v1:', 'drafter-review-mode:'];
+    return {
+      removed: prefixes.map(prefix => localStorage.getItem(prefix + doomed)),
+      retained: prefixes.map(prefix => localStorage.getItem(prefix + retained)),
+    };
+  }, { doomed, retained });
+  expect(snapshot.removed).toEqual([null, null, null]);
+  expect(snapshot.retained[0]).toContain('keep marker ID text');
+  expect(snapshot.retained[1]).toContain('keep marker plain text');
+  expect(snapshot.retained[2]).toBe('id');
+  expect(external).toEqual([]);
+});
