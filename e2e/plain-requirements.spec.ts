@@ -28,7 +28,7 @@ test('compares ordinary text locally and keeps both modes separate after reload'
   await changes.getByRole('button', { name: 'Show unchanged lines' }).click();
   await expect(changes.getByText('Дата доставки сохраняется.', { exact: true })).toBeVisible();
   await changes.getByRole('button', { name: 'Copy changes' }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('−3 Перенос до 18:00.\n+2 Перенос до 19:00.');
+  expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')).toContain('−3 Перенос до 18:00.\n+2 Перенос до 19:00.');
 
   await next.evaluate(element => {
     const data = new DataTransfer();
@@ -98,4 +98,42 @@ test('updates a clean comparison from another tab without replacing unsaved inpu
   await expect(next).toHaveValue('Newer copy from the second tab');
   await expect(warning).toHaveCount(0);
   await peer.close();
+});
+
+
+test('can copy and explicitly replace a damaged saved comparison without overwriting a newer one', async ({ unlockedPage: page }) => {
+  const key = 'drafter-review-text-v1:standalone';
+  const damaged = '{broken';
+  await page.evaluate(({ key, damaged }) => localStorage.setItem(key, damaged), { key, damaged });
+  await page.reload();
+  await page.getByRole('tab', { name: 'Compare requirements', exact: true }).click();
+  const warning = page.getByRole('alert').filter({ hasText: 'This draft could not be saved.' });
+  const next = page.getByRole('textbox', { name: 'New requirements', exact: true });
+  await expect(warning).toBeVisible();
+  await next.fill('Recovered text');
+  await warning.getByRole('button', { name: 'Copy damaged saved data' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(damaged);
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(damaged);
+  const replace = warning.getByRole('button', { name: 'Replace damaged draft' });
+  page.once('dialog', dialog => dialog.dismiss());
+  await replace.click();
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(damaged);
+  const newer = JSON.stringify({ version: 1, previous: 'newer', next: 'newer' });
+  await page.evaluate(({ key, newer }) => localStorage.setItem(key, newer), { key, newer });
+  page.once('dialog', dialog => dialog.accept());
+  await replace.click();
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(newer);
+  await expect(warning).toBeVisible();
+  await warning.getByRole('button', { name: 'Load saved draft' }).click();
+  await expect(next).toHaveValue('newer');
+  await page.evaluate(({ key, damaged }) => localStorage.setItem(key, damaged), { key, damaged });
+  await page.reload();
+  await page.getByRole('tab', { name: 'Compare requirements', exact: true }).click();
+  await next.fill('Recovered text');
+  page.once('dialog', dialog => dialog.accept());
+  await warning.getByRole('button', { name: 'Replace damaged draft' }).click();
+  await expect(warning).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('tab', { name: 'Compare requirements', exact: true }).click();
+  await expect(next).toHaveValue('Recovered text');
 });
