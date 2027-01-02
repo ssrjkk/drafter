@@ -35,7 +35,7 @@ export class TaskRepository implements ITaskRepository {
   getRecentSessions(projectId: number, limit: number): Session[] {
     return queryAll<Record<string, unknown>>(
       this.db,
-      "SELECT DISTINCT task_type, context, output, created_at FROM tasks WHERE project_id = ? ORDER BY created_at DESC LIMIT ?",
+      "SELECT id, task_type, context, output, created_at FROM tasks WHERE project_id = ? ORDER BY julianday(created_at) DESC, CASE WHEN julianday(created_at) IS NULL THEN created_at END DESC, id DESC LIMIT ?",
       [projectId, limit]
     ).map(mapRowToSession);
   }
