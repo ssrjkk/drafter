@@ -31,13 +31,13 @@ export function useExecution(
   const setError = useAppStore((s) => s.setError);
   const setOutput = useAppStore((s) => s.setOutput);
   const setAgentSteps = useAppStore((s) => s.setAgentSteps);
-  const addSession = useAppStore((s) => s.addSession);
+  const setSessions = useAppStore((s) => s.setSessions);
   const resetTask = useAppStore((s) => s.resetTask);
   const storeWorkspaceResult = useAppStore((s) => s.storeWorkspaceResult);
   const restoreWorkspaceResult = useAppStore((s) => s.restoreWorkspaceResult);
   const { execute: executeApi, abort: abortApi } = useClaudeApi();
   const { aiService } = useUseCases();
-  const { createTask, getProject } = db;
+  const { createTask, getProject, getRecentSessions } = db;
   const activeRun = useRef<{
     projectId: number | null;
     taskType: string;
@@ -113,7 +113,9 @@ export function useExecution(
       }
       // History belongs to a project, not to the currently selected task.
       if (current() && useAppStore.getState().selectedProject === run.projectId) {
-        addSession({ task_type: run.taskType, context, output, created_at: new Date().toISOString() });
+        // Keep the persisted row identity and chronology, rather than inventing
+        // a second timestamp and session object for a task already in the DB.
+        setSessions(getRecentSessions(run.projectId, LIMITS.maxSessions));
       }
     };
 
@@ -180,7 +182,7 @@ export function useExecution(
         performance.measure('execute', 'execute:start', 'execute:end');
       }
     }
-  }, [selectedProject, executeApi, getProject, createTask, codebaseProvider, aiService, setIsLoading, setError, setOutput, setAgentSteps, addSession, restoreWorkspaceResult, storeWorkspaceResult]);
+  }, [selectedProject, executeApi, getProject, createTask, getRecentSessions, codebaseProvider, aiService, setIsLoading, setError, setOutput, setAgentSteps, setSessions, restoreWorkspaceResult, storeWorkspaceResult]);
 
   const handleReset = useCallback(() => {
     cancelRun();

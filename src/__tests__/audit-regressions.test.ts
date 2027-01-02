@@ -103,3 +103,14 @@ it('clears the store history once persisted history is deleted', async () => {
   expect(db.clearSessionHistory).toHaveBeenCalledWith(1);
   expect(useAppStore.getState().sessions).toEqual([]);
 });
+
+
+it('uses persisted history identity and timestamp immediately after a synthetic task result is saved', async () => {
+  mocks.execute.mockResolvedValue({ success: true, output: 'Synthetic result' });
+  const stored = { id: 42, task_type: 'test_plan', context: 'Task context', output: 'Synthetic result', created_at: '2027-01-02 12:00:00' };
+  vi.mocked(db.getRecentSessions).mockReturnValueOnce([stored]);
+  const hook = renderHook(() => useExecution(1, null, db));
+  await act(() => hook.result.current.handleExecute());
+  expect(db.getRecentSessions).toHaveBeenCalledWith(1, LIMITS.maxSessions);
+  expect(useAppStore.getState().sessions).toEqual([stored]);
+});

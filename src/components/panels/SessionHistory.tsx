@@ -33,7 +33,17 @@ export const SessionHistory = memo(function SessionHistory({ sessions, onLoadSes
   const locale = getLocale();
   const rows = useMemo(() => {
     const find = query.trim().toLocaleLowerCase(locale);
-    return sessions.map((session, index) => ({ session, index, task: taskDisplayName(session.task_type) })).filter(({ session, task }) =>
+    const occurrences = new Map<string, number>();
+    return sessions.map((session, index) => {
+      // A timestamp and list offset are not identity: SQLite stores seconds,
+      // and another tab may prepend a run in that same second.
+      const identity = session.id === undefined
+        ? `legacy:${JSON.stringify([session.created_at, session.task_type, session.context, session.output])}`
+        : `task:${session.id}`;
+      const occurrence = occurrences.get(identity) ?? 0;
+      occurrences.set(identity, occurrence + 1);
+      return { session, key: `${identity}:${occurrence}`, index, task: taskDisplayName(session.task_type) };
+    }).filter(({ session, task }) =>
       !find || [session.context, session.output, session.task_type, task].some(text => text.toLocaleLowerCase(locale).includes(find)));
   }, [sessions, query, locale]);
 
@@ -67,9 +77,8 @@ export const SessionHistory = memo(function SessionHistory({ sessions, onLoadSes
       </div>
 
       {rows.length ? <ul>
-        {rows.map(({ session, index, task }) => {
-          const key = `${session.created_at}:${index}`;
-          const id = `${heading}-run-${index}`;
+        {rows.map(({ session, key, index, task }) => {
+          const id = `${heading}-run-${session.id === undefined ? `legacy-${index}` : `task-${session.id}`}`;
           const isExpanded = expanded === key;
           return (
             <li className="journal-row" key={key}>

@@ -9,6 +9,7 @@ import type { Project, Task, ConversationMessage } from '../types';
 import type { BackupMemory, BackupTask } from './projectBackup';
 import type { MemoryEntry } from '../types/memory';
 import { mapRowToMemoryEntry } from '../domain/entities/Memory';
+import type { Session } from '../domain/entities/Session';
 import { queryAll, queryOne, safeRun, execTransaction, buildUpdateQuery } from './dbHelpers';
 import { ErrorService } from './errorService';
 import { ErrorCode } from '../lib/constants';
@@ -219,11 +220,11 @@ export class DatabaseService {
     this.saveDb();
   }
 
-  getRecentSessions(projectId: number, limit: number = 10): Array<{ task_type: string; context: string; output: string; created_at: string }> {
+  getRecentSessions(projectId: number, limit: number = 10): Session[] {
     // DISTINCT included created_at, so this was just "the last N tasks" with
     // duplicates and no deduplication at all.
     return this.queryAll(
-      "SELECT task_type, context, output, created_at FROM tasks WHERE project_id = ? ORDER BY julianday(created_at) DESC, CASE WHEN julianday(created_at) IS NULL THEN created_at END DESC, id DESC LIMIT ?",
+      "SELECT id, task_type, context, output, created_at FROM tasks WHERE project_id = ? ORDER BY julianday(created_at) DESC, CASE WHEN julianday(created_at) IS NULL THEN created_at END DESC, id DESC LIMIT ?",
       [projectId, limit]
     );
   }
