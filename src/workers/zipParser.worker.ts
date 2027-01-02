@@ -88,12 +88,23 @@ export function safeArchivePath(rawPath: string): string | null {
   return parts.join('/');
 }
 
-self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
-  // Worker принадлежит этому же источнику, что и страница: без проверки любой
-  // документ, получив ссылку на порт, смог бы подсунуть сюда архив на разбор.
-  if (event.origin !== self.location.origin) return;
+export function readZipRequest(event: Pick<MessageEvent<unknown>, 'origin' | 'data'>, expectedOrigin: string): WorkerRequest | null {
+  // A dedicated worker receives its creator's messages through its own channel.
+  // Browsers leave MessageEvent.origin empty for Worker.postMessage, unlike
+  // window.postMessage. Reject only a nonempty mismatched origin.
+  if (event.origin && event.origin !== expectedOrigin) return null;
+  if (typeof event.data !== 'object' || event.data === null) return null;
+  const candidate = event.data as Partial<WorkerRequest>;
+  if (typeof candidate.requestId !== 'number' || !Number.isSafeInteger(candidate.requestId) || candidate.requestId < 1
+      || !(candidate.data instanceof ArrayBuffer) || typeof candidate.filename !== 'string') return null;
+  return { requestId: candidate.requestId, data: candidate.data, filename: candidate.filename };
+}
+
+async function handleZipMessage(event: MessageEvent<unknown>): Promise<void> {
+  const request = readZipRequest(event, self.location.origin);
+  if (!request) return;
   const startTime = performance.now();
-  const { requestId, data } = event.data;
+  const { requestId, data } = request;
 
   let timedOut = false;
 
@@ -204,4 +215,11 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     };
     self.postMessage(response);
   }
-};
+}
+
+// Importing the module from a window, or from a different kind of worker,
+// must not install a listener that accepts empty-origin messages there.
+if (typeof self !== 'undefined' && 'DedicatedWorkerGlobalScope' in self
+    && typeof self.DedicatedWorkerGlobalScope === 'function' && self instanceof self.DedicatedWorkerGlobalScope) {
+  self.onmessage = handleZipMessage;
+}
