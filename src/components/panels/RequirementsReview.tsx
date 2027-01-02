@@ -12,11 +12,16 @@ const quietButton = 'inline-flex min-h-10 items-center rounded-md border border-
 const fieldClass = 'workspace-field w-full resize-y';
 
 function initialDraft(storageKey: string) {
+  let raw: string | null;
   try {
-    const raw = localStorage.getItem(storageKey);
-    return { draft: parseReviewDraft(raw), raw, failed: false };
+    raw = localStorage.getItem(storageKey);
   } catch {
-    return { draft: EMPTY_REVIEW, raw: null, failed: true };
+    return { draft: EMPTY_REVIEW, raw: null, failed: true, corrupt: false };
+  }
+  try {
+    return { draft: parseReviewDraft(raw), raw, failed: false, corrupt: false };
+  } catch {
+    return { draft: EMPTY_REVIEW, raw, failed: true, corrupt: true };
   }
 }
 
@@ -63,12 +68,16 @@ function ReviewWorkspace({ scope }: { scope: number | 'standalone' }) {
 }
 
 function ReviewPanel({ storageKey }: { storageKey: string }) {
-  const labels = reviewCopy[getLocale()];
+  const locale = getLocale();
+  const labels = reviewCopy[locale];
+  const recoveryLabels = plainReviewCopy[locale];
   const helpId = useId();
   const [restored] = useState(() => initialDraft(storageKey));
   const [draft, setDraft] = useState(restored.draft);
   const [saveFailed, setSaveFailed] = useState(restored.failed);
-  const savedRaw = useRef(restored.raw);
+  const [corruptRaw, setCorruptRaw] = useState(restored.corrupt ? restored.raw : null);
+  // Ordinary writes may only replace a successfully parsed snapshot.
+  const savedRaw = useRef(restored.failed ? null : restored.raw);
   const [demo, setDemo] = useState<ReviewDraft | null>(null);
   const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null);
   const active = demo ?? draft;
@@ -88,7 +97,7 @@ function ReviewPanel({ storageKey }: { storageKey: string }) {
     try {
       // Prevent an outdated tab from overwriting a newer draft. localStorage
       // cannot provide a cross-tab transaction; this checks the last read.
-      if (localStorage.getItem(storageKey) !== savedRaw.current) throw new Error('Draft changed');
+      if (corruptRaw !== null || localStorage.getItem(storageKey) !== savedRaw.current) throw new Error('Draft changed');
       const encoded = JSON.stringify({ ...next, version: 1 });
       localStorage.setItem(storageKey, encoded);
       savedRaw.current = encoded;
@@ -103,11 +112,32 @@ function ReviewPanel({ storageKey }: { storageKey: string }) {
   };
   const reloadDraft = () => {
     const saved = initialDraft(storageKey);
-    if (saved.failed) return;
+    if (saved.failed) {
+      // A transient read failure must not clear known corruption.
+      if (saved.corrupt) setCorruptRaw(saved.raw);
+      setSaveFailed(true);
+      return;
+    }
     savedRaw.current = saved.raw;
     setDraft(saved.draft);
+    setCorruptRaw(null);
     setSaveFailed(false);
     setCopyStatus(null);
+  };
+  const replaceCorrupt = () => {
+    if (demo || corruptRaw === null || !window.confirm(recoveryLabels.replaceCorruptConfirm)) return;
+    try {
+      // Recheck the observed damaged bytes: another tab may have recovered them.
+      if (localStorage.getItem(storageKey) !== corruptRaw) throw new Error('Draft changed');
+      const encoded = JSON.stringify({ ...draft, version: 1 });
+      localStorage.setItem(storageKey, encoded);
+      savedRaw.current = encoded;
+      setCorruptRaw(null);
+      setSaveFailed(false);
+      setCopyStatus(null);
+    } catch {
+      setSaveFailed(true);
+    }
   };
   const reviewText = () => [
     labels.title,
@@ -143,6 +173,10 @@ function ReviewPanel({ storageKey }: { storageKey: string }) {
           <div className="flex flex-wrap gap-2">
             <button type="button" className={quietButton} onClick={() => void exportReview(textOfDraft())}>{labels.copyDraft}</button>
             <button type="button" className={quietButton} onClick={reloadDraft}>{labels.reload}</button>
+            {corruptRaw !== null && <>
+              <button type="button" className={quietButton} onClick={() => void exportReview(corruptRaw)}>{recoveryLabels.copyCorrupt}</button>
+              <button type="button" className={quietButton} onClick={replaceCorrupt}>{recoveryLabels.replaceCorrupt}</button>
+            </>}
           </div>
         </div>
       )}

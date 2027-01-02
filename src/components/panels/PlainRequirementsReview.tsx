@@ -10,11 +10,16 @@ const sources = ['previous', 'next'] as const;
 const markers = { added: '+', removed: '−', unchanged: '·' };
 
 function readDraft(key: string) {
+  let raw: string | null;
   try {
-    const raw = localStorage.getItem(key);
-    return { raw, value: parsePlainReviewDraft(raw), failed: false };
+    raw = localStorage.getItem(key);
   } catch {
-    return { raw: null, value: EMPTY_PLAIN_REVIEW, failed: true };
+    return { raw: null, value: EMPTY_PLAIN_REVIEW, failed: true, corrupt: false };
+  }
+  try {
+    return { raw, value: parsePlainReviewDraft(raw), failed: false, corrupt: false };
+  } catch {
+    return { raw, value: EMPTY_PLAIN_REVIEW, failed: true, corrupt: true };
   }
 }
 
@@ -27,10 +32,12 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
   const [initial] = useState(() => readDraft(storageKey));
   const [draft, setDraft] = useState(initial.value);
   const [saveFailed, setSaveFailed] = useState(initial.failed);
+  const [corruptRaw, setCorruptRaw] = useState(initial.corrupt ? initial.raw : null);
   const [pasteRejected, setPasteRejected] = useState(false);
   const [showUnchanged, setShowUnchanged] = useState(false);
   const [copyStatus, setCopyStatus] = useState<'copied' | 'failed' | null>(null);
-  const savedRaw = useRef(initial.raw);
+  // Only a parsed, valid snapshot may authorize ordinary writes.
+  const savedRaw = useRef(initial.failed ? null : initial.raw);
   const hasUnsavedEdits = useRef(false);
   const copyVersion = useRef(0);
   const result = useMemo(() => diffPlainRequirements(draft), [draft]);
@@ -42,6 +49,8 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
       // Read the latest value rather than replaying possibly queued storage events.
       const restored = readDraft(storageKey);
       if (restored.failed) {
+        // A transient read failure does not invalidate previously observed corruption.
+        if (restored.corrupt) setCorruptRaw(restored.raw);
         setSaveFailed(true);
         return;
       }
@@ -52,6 +61,7 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
         setPasteRejected(false);
         setDraft(restored.value);
       }
+      setCorruptRaw(null);
       setSaveFailed(false);
     };
     window.addEventListener('storage', syncSavedDraft);
@@ -75,7 +85,7 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
     setDraft(next);
     hasUnsavedEdits.current = true;
     try {
-      if (localStorage.getItem(storageKey) !== savedRaw.current) throw new Error('Draft changed');
+      if (corruptRaw !== null || localStorage.getItem(storageKey) !== savedRaw.current) throw new Error('Draft changed');
       const raw = JSON.stringify({ ...next, version: 1 });
       localStorage.setItem(storageKey, raw);
       savedRaw.current = raw;
@@ -87,12 +97,34 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
   };
   const reload = () => {
     const restored = readDraft(storageKey);
-    if (restored.failed) return;
+    if (restored.failed) {
+      // Likewise, do not forget the damaged value if this reload could not read it.
+      if (restored.corrupt) setCorruptRaw(restored.raw);
+      setSaveFailed(true);
+      return;
+    }
     clearCopy();
     savedRaw.current = restored.raw;
     hasUnsavedEdits.current = false;
     setDraft(restored.value);
+    setCorruptRaw(null);
     setSaveFailed(false);
+  };
+  const replaceCorrupt = () => {
+    if (corruptRaw === null || !window.confirm(labels.replaceCorruptConfirm)) return;
+    try {
+      // Do not discard a newer draft from another tab, even after confirmation.
+      if (localStorage.getItem(storageKey) !== corruptRaw) throw new Error('Draft changed');
+      const raw = JSON.stringify({ ...draft, version: 1 });
+      localStorage.setItem(storageKey, raw);
+      savedRaw.current = raw;
+      hasUnsavedEdits.current = false;
+      setCorruptRaw(null);
+      setSaveFailed(false);
+      clearCopy();
+    } catch {
+      setSaveFailed(true);
+    }
   };
   const changed = result.status === 'ok' ? result.rows.filter(row => row.kind !== 'unchanged') : [];
   const visible = result.status === 'ok' && showUnchanged ? result.rows : changed;
@@ -124,6 +156,10 @@ export function PlainRequirementsReview({ storageKey }: { storageKey: string }) 
           <div className="flex flex-wrap gap-2">
             <button type="button" className="workspace-quiet-button" onClick={() => void copy(sources.map(source => `${common.labels[source]}\n${draft[source]}`).join('\n\n'))}>{common.copyDraft}</button>
             <button type="button" className="workspace-quiet-button" onClick={reload}>{common.reload}</button>
+            {corruptRaw !== null && <>
+              <button type="button" className="workspace-quiet-button" onClick={() => void copy(corruptRaw)}>{labels.copyCorrupt}</button>
+              <button type="button" className="workspace-quiet-button" onClick={replaceCorrupt}>{labels.replaceCorrupt}</button>
+            </>}
           </div>
         </div>
       )}

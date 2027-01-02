@@ -1,5 +1,6 @@
 export const plainReviewCopy = {
   en: {
+    copyCorrupt: 'Copy damaged saved data', replaceCorrupt: 'Replace damaged draft', replaceCorruptConfirm: 'Replace the damaged saved draft with the current text? Copy the damaged data first if you need it.',
     mode: 'Comparison mode', plain: 'By text', id: 'By ID',
     description: 'Paste both versions as-is. Drafter compares non-empty lines in order, without a model or API key.',
     limit: 'Each version can have up to 400 non-empty lines and 12,000 characters. Split longer documents before comparing.',
@@ -13,6 +14,7 @@ export const plainReviewCopy = {
     show: 'Show unchanged lines', hide: 'Hide unchanged lines', copy: 'Copy changes',
   },
   ru: {
+    copyCorrupt: 'Скопировать повреждённые данные', replaceCorrupt: 'Заменить повреждённый черновик', replaceCorruptConfirm: 'Заменить повреждённый черновик текущим текстом? При необходимости сначала скопируйте исходные данные.',
     mode: 'Способ сравнения', plain: 'По тексту', id: 'По ID',
     description: 'Вставьте обе версии как есть. Drafter сопоставит непустые строки по порядку, без модели и ключа API.',
     limit: 'До 400 непустых строк и 12 000 знаков в каждой версии. Сравнивайте длинный документ по частям.',
@@ -26,6 +28,7 @@ export const plainReviewCopy = {
     show: 'Показать неизменённые строки', hide: 'Скрыть неизменённые строки', copy: 'Скопировать изменения',
   },
   uk: {
+    copyCorrupt: 'Скопіювати пошкоджені дані', replaceCorrupt: 'Замінити пошкоджену чернетку', replaceCorruptConfirm: 'Замінити пошкоджену чернетку поточним текстом? За потреби спочатку скопіюйте початкові дані.',
     mode: 'Спосіб порівняння', plain: 'За текстом', id: 'За ID',
     description: 'Вставте обидві версії як є. Drafter зіставить непорожні рядки за порядком, без моделі та ключа API.',
     limit: 'До 400 непорожніх рядків і 12 000 символів у кожній версії. Порівнюйте довгий документ частинами.',
